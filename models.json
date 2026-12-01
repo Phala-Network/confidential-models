@@ -1,0 +1,7 @@
+{
+  "schema": "models/v1",
+  "models": {
+    "qwen/qwen3.8-27b": "qwen3-8-27b",
+    "phala/qwen3.8-27b-uncensored": "qwen3-8-27b"
+  }
+}

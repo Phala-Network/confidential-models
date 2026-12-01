@@ -1,0 +1,53 @@
+{
+  "schema": "workload/v1",
+  "workload": "qwen3-8-27b",
+  "models": [
+    "qwen/qwen3.8-27b",
+    "phala/qwen3.8-27b-uncensored"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.5",
+    "os_image_hash": "4771a29e03e93f0e2d5e37174cd8bb1112942c9689deb36b16c5df9e183d8623"
+  },
+  "pre_launch_script": {
+    "file": "pre-launch/v0.0.21.sh",
+    "sha256": "c452d7122315255914858880fa3d7931f965f57d04631ead4b7164736bcd0765"
+  },
+  "app_compose": {
+    "features": ["kms", "tproxy-net"],
+    "gateway_enabled": true,
+    "init_script": [],
+    "key_provider": "kms",
+    "key_provider_id": "3059301306072a8648ce3d020106082a8648ce3d03010703420004e8e325a477b0bf22800dc927a46c68638938d283fe73d1f9028eeac7028193f3470122193875f598b7addc503e534712ab437b4120776bbac32ddf8897f844ee",
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "no_instance_id": false,
+    "port_policy": {"ports": [{"port": 443, "pp": false}], "restrict_mode": true},
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "cvms": [
+    {
+      "cvm": "usw7-b1",
+      "name": "qwen3-8-27b-1m-with-uncensored-lora-usw7-b1",
+      "app_id": "0abd06e7e29ef388d3492ee0d0a43b6a917360c7",
+      "vm_uuid": "0be66b6f-764a-4e36-b30b-6c56d18d432a",
+      "domains": ["qwen3-8-27b.usw7-b1.phala.com"],
+      "allowed_envs": ["CERTBOT_EMAIL", "CLOUDFLARE_API_TOKEN", "TOKEN"]
+    },
+    {
+      "cvm": "usw7-d9",
+      "name": "qwen3-8-27b-1m-with-uncensored-lora-usw7-d9",
+      "app_id": "6be8416904ec4dcb016bea370d490f14db57bc54",
+      "vm_uuid": "fb3461c8-ca5d-4cbb-a080-942ae156c051",
+      "domains": ["qwen3-8-27b.usw7-d9.phala.com"],
+      "allowed_envs": ["CERTBOT_EMAIL", "CLOUDFLARE_API_TOKEN", "HF_TOKEN", "TOKEN"]
+    }
+  ]
+}

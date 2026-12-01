@@ -1,0 +1,63 @@
+# confidential-models
+
+The deployment configuration of the models Phala serves from confidential VMs (dstack CVMs on Intel TDX with
+NVIDIA confidential GPUs), kept so that anyone can check a running CVM against it.
+
+Each CVM runs one Docker Compose file. dstack measures that file, together with a few settings, into the TDX
+quote as the **compose hash**. This repository holds the source of those files and a renderer that reproduces
+every compose hash from a checkout.
+
+| Path | Contents |
+| --- | --- |
+| `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
+| `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the CVMs. |
+| `models.json` | Model ID to workload. |
+| `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
+| `tools/render.py` | Renders each CVM's compose and app-compose, and computes the compose hash. |
+| `tools/policy.json` | What the checks allow: image repositories, environment variable names, required settings. |
+
+A **workload** is one compose template. It can serve several models and run on several CVMs. The CVMs of a
+workload differ only in their name, their VM UUID and values derived from those, so each has its own compose hash.
+
+## Reproduce a compose hash
+
+Python 3.9 or later, no packages:
+
+```sh
+python3 tools/render.py hash qwen3-8-27b
+python3 tools/render.py render qwen3-8-27b --out rendered   # the files themselves
+```
+
+`rendered/<workload>/app-compose.<cvm>.json` is the exact document dstack hashes; `sha256sum` of it is the
+compose hash.
+
+## Check a running CVM
+
+The gateway at `api.redpill.ai` verifies each CVM's TDX quote before it forwards a request and publishes what it
+verified. After verifying the gateway's own attestation (`/v1/aci/attestation`), read
+
+```sh
+curl -s https://api.redpill.ai/v1/aci/sessions
+```
+
+and compare the `compose_hash` of a session whose `endpoint` is one of the workload's domains with the hash this
+repository renders for that CVM.
+
+## What the checks enforce
+
+`python3 tools/render.py check <workload>` and the tests in `tools/test_render.py` run on every pull request:
+
+- every image is pinned by `sha256` digest and comes from a repository in `tools/policy.json`;
+- every model revision is a full 40-hex commit;
+- a CVM's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
+- secure time is on, logs are not public, attestation data is public, and the pre-launch script is pinned by hash;
+- the app-compose bytes match Phala Cloud's own test vectors, and the rendered hashes match the running CVMs.
+
+A pull request's summary lists the compose hash of every CVM before and after the change.
+
+## Limits
+
+- Sealed environment variables are not measured. Only their names are (`allowed_envs`).
+- Model weights are pinned by Hugging Face revision in the measured compose; they are not hash-verified by the
+  platform. Where a workload verifies file hashes itself, the hashes are in its compose.
+- Images are pinned by digest. Build provenance for the images is recorded where it exists.

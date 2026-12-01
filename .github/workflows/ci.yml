@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tools -v
+
+      - name: Policy checks and render
+        run: |
+          set -euo pipefail
+          for directory in workloads/*/; do
+            workload="$(basename "$directory")"
+            python3 tools/render.py check "$workload"
+            python3 tools/render.py render "$workload" --out rendered
+          done
+
+      - name: Docker Compose accepts every rendered file
+        env:
+          # Placeholders for the `${NAME:?}` references. A CVM fills them from its sealed env.
+          TOKEN: placeholder
+          HF_TOKEN: placeholder
+          CLOUDFLARE_API_TOKEN: placeholder
+          CERTBOT_EMAIL: placeholder@example.com
+          DSTACK_GATEWAY_DOMAIN: example.com
+        run: |
+          set -euo pipefail
+          for file in rendered/*/docker-compose.*.yaml; do
+            echo "$file"
+            docker compose -f "$file" config --quiet
+          done
+
+      - name: Compose hash changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          python3 tools/hash_diff.py "$RUNNER_TEMP/base" . | tee -a "$GITHUB_STEP_SUMMARY"

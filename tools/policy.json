@@ -1,0 +1,23 @@
+{
+  "schema": "policy/v1",
+  "image_repositories": [
+    "ghcr.io/phala-network/sglang",
+    "ghcr.io/phala-network/phala-inference-guard",
+    "ghcr.io/phala-network/cvm-log-collector",
+    "ghcr.io/dstack-tee/dstack-ingress",
+    "docker.io/library/haproxy",
+    "docker.io/grafana/alloy"
+  ],
+  "forbidden_envs": [
+    "DSTACK_AUTHORIZED_KEYS",
+    "DSTACK_ROOT_PUBLIC_KEY",
+    "DSTACK_ROOT_PASSWORD",
+    "DSTACK_GATEWAY_DOMAIN"
+  ],
+  "required_app_compose": {
+    "secure_time": true,
+    "public_logs": false,
+    "public_tcbinfo": true,
+    "kms_enabled": true
+  }
+}
