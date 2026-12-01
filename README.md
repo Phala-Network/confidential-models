@@ -54,8 +54,8 @@ gh attestation verify measurements.json -R Phala-Network/confidential-models \
   --deny-self-hosted-runners
 ```
 
-While this repository is private, attestations are unavailable: releases are published as prereleases marked
-unsigned, and the command above has nothing to verify.
+A release whose title ends in "(unsigned)" was published before this repository was public, when signing was
+unavailable. It carries no attestation and is not in any accepted list.
 
 ## Check a running CVM
 
