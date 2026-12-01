@@ -59,11 +59,11 @@ unavailable. It carries no attestation and is not in any accepted list.
 
 ## Check a running CVM
 
-The gateway at `api.redpill.ai` verifies each CVM's TDX quote before it forwards a request and publishes what it
+The gateway at `inference.phala.com` verifies each CVM's TDX quote before it forwards a request and publishes what it
 verified. After verifying the gateway's own attestation (`/v1/aci/attestation`), read
 
 ```sh
-curl -s https://api.redpill.ai/v1/aci/sessions
+curl -s https://inference.phala.com/v1/aci/sessions
 ```
 
 and compare the `compose_hash` of a session whose `endpoint` is one of the workload's domains with the hash this
