@@ -30,8 +30,7 @@ jobs:
       - name: Check the lists
         run: |
           set -euo pipefail
-          git fetch --tags origin
-          python3 tools/accepted.py check
+          python3 tools/accepted.py check  # fetch-depth: 0 already fetched every tag
 
       # Attestations need a public repository on this plan.
       - name: Sign the lists
