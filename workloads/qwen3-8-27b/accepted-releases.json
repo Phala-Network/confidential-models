@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
   "workload": "qwen3-8-27b",
-  "version": 2,
-  "releases": ["qwen3-8-27b/2026-12-01"]
+  "version": 3,
+  "releases": ["qwen3-8-27b/2026-12-01-2"]
 }
