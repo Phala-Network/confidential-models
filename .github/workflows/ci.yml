@@ -35,6 +35,15 @@ jobs:
             python3 tools/render.py render "$workload" --out rendered
           done
 
+      - name: Image build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for directory in workloads/*/; do
+            python3 tools/provenance.py check "$(basename "$directory")"
+          done
+
       - name: Docker Compose accepts every rendered file
         env:
           # Placeholders for the `${NAME:?}` references. A CVM fills them from its sealed env.

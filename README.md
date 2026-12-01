@@ -15,7 +15,8 @@ every compose hash from a checkout.
 | `models.json` | Model ID to workload. |
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each CVM's compose and app-compose, and computes the compose hash. |
-| `tools/policy.json` | What the checks allow: image repositories, environment variable names, required settings. |
+| `tools/provenance.py` | Verifies the build attestations of the images that have one. |
+| `tools/policy.json` | What the checks allow: image repositories and the provenance each must carry, environment variable names, required settings. |
 
 A **workload** is one compose template. It can serve several models and run on several CVMs. The CVMs of a
 workload differ only in their name, their VM UUID and values derived from those, so each has its own compose hash.
@@ -74,6 +75,8 @@ repository renders for that CVM.
 `python3 tools/render.py check <workload>` and the tests in `tools/test_render.py` run on every pull request:
 
 - every image is pinned by `sha256` digest and comes from a repository in `tools/policy.json`;
+- an image whose repository must carry a build attestation (`provenance.required` in `tools/policy.json`) has a
+  verified one from the named repository and workflow, built on a GitHub-hosted runner;
 - every model revision is a full 40-hex commit;
 - a CVM's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
 - secure time is on, logs are not public, attestation data is public, and the pre-launch script is pinned by hash;
@@ -87,4 +90,8 @@ A pull request's summary lists the compose hash of every CVM before and after th
 - Sealed environment variables are not measured. Only their names are (`allowed_envs`).
 - Model weights are pinned by Hugging Face revision in the measured compose; they are not hash-verified by the
   platform. Where a workload verifies file hashes itself, the hashes are in its compose.
-- Images are pinned by digest. Build provenance for the images is recorded where it exists.
+- Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's
+  `measurements.json` records, per image, the repository, workflow, ref and commit of a verified build
+  attestation, or `null`. Today only `dstack-ingress` has one; the images Phala builds (`sglang`,
+  `phala-inference-guard`, `cvm-log-collector`) are pushed by hand and carry none yet, and `haproxy` and `alloy`
+  are upstream images whose own attestations are not checked here.
