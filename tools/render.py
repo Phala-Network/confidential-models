@@ -242,7 +242,7 @@ def revisions(compose):
 def problems(workload, rendered, policy):
     """What the static policy refuses, as sentences. Empty when the workload passes."""
     found = []
-    allowed_repositories = set(policy["image_repositories"])
+    allowed_repositories = set(policy["images"])
     for key, want in policy["required_app_compose"].items():
         if workload["app_compose"].get(key, CLOUD_DEFAULTS.get(key)) != want:
             found.append(f"app_compose.{key} must be {json.dumps(want)}")
@@ -320,8 +320,11 @@ def release_notes(measured, signed=True):
     lines += ["| CVM | Domain | Compose hash |", "| --- | --- | --- |"]
     lines += [f"| {cvm['cvm']} | {', '.join(cvm['domains'])} | `{cvm['compose_hash']}` |" for cvm in measured["cvms"]]
     lines += ["", f"OS image: {measured['os']['name']} (`{measured['os']['os_image_hash']}`)", "",
-              "| Image | Tag | Digest |", "| --- | --- | --- |"]
-    lines += [f"| {image['repository']} | {image['tag']} | `{image['digest']}` |" for image in measured["images"]]
+              "| Image | Tag | Digest | Built by |", "| --- | --- | --- | --- |"]
+    for image in measured["images"]:
+        built = image.get("provenance")
+        source = f"{built['repository']} at `{built['ref']}`, attested" if built else "digest pinned only"
+        lines.append(f"| {image['repository']} | {image['tag']} | `{image['digest']}` | {source} |")
     lines += ["", "Model revisions: " + ", ".join(f"`{revision}`" for revision in measured["model_revisions"]), "",
               "Each `app-compose.<cvm>.json` asset is the exact document dstack hashes: its SHA-256 is the compose hash "
               "above. `python3 tools/render.py hash " + measured["workload"] + "` at this tag gives the same values."]

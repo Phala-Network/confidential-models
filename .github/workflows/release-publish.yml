@@ -55,6 +55,7 @@ jobs:
 
       - name: Render and measure
         env:
+          GH_TOKEN: ${{ github.token }}
           WORKLOAD: ${{ steps.tag.outputs.workload }}
           TAG: ${{ github.ref_name }}
         run: |
@@ -64,6 +65,7 @@ jobs:
           python3 tools/render.py render "$WORKLOAD" --out out
           python3 tools/render.py measurements "$WORKLOAD" --release "$TAG" --commit "$(git rev-parse HEAD)" \
             --out "out/$WORKLOAD/measurements.json"
+          python3 tools/provenance.py check "$WORKLOAD" --measurements "out/$WORKLOAD/measurements.json"
           (cd "out/$WORKLOAD" && sha256sum ./*)
 
       # Attestations need a public repository on this plan. Until the repository is public the release is
