@@ -12,7 +12,7 @@ x-cert-path-qwen3-8-27b: &cert-path-qwen3-8-27b /evidences/cert-qwen3-8-27b.@CVM
 x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:phala-v0.5.23-2@sha256:4452607c9de00352c518f7d8fed31069ac159fd434aeed2925d8cbfe1b70cebb
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.41@sha256:e72d0402412fb8fb9192e675ff0f54bc3741d6f9b62d4a96632cc12f68ef260d
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
-x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
+x-haproxy-image: &haproxy-image haproxy:3.4.8-alpine@sha256:abababababababababababababababababababababababababababababababab
 
 x-alloy-image: &alloy-image grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
 x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.0@sha256:6f29b15de629b1517b72f843aed20029d49d5b2d4bf43ecf2461f24341ddef82
