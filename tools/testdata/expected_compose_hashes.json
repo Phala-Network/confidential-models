@@ -1,0 +1,9 @@
+{
+  "_comment": "The compose hash each CVM must render to at this commit. On 2026-12-01 these equalled the running CVMs (Phala Cloud `compose_hash` and the gateway's attested sessions at https://api.redpill.ai/v1/aci/sessions). A pull request that changes a compose changes these on purpose, in the same pull request.",
+  "workloads": {
+    "qwen3-8-27b": {
+      "usw7-b1": "33e81a28c2f70cf1a4dd86c1088223fc48a36b7521c9ed80a910b72f32e05a0d",
+      "usw7-d9": "2a0ff01fdb300625ec0390a233bd1fb1fb13b842ba6c7d73556dd3397173bc3c"
+    }
+  }
+}

@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 TESTDATA = Path(__file__).resolve().parent / "testdata"
 # Phala Cloud's own test vectors, unedited: input fields, the bytes it hashes, the hash.
 VECTORS = json.loads((TESTDATA / "app_compose_hash.json").read_text())["cases"]
-# Compose hashes read from the running CVMs (Phala Cloud's `compose_hash`, equal to the gateway's attested
-# sessions) on 2026-12-01. Rendering the same inputs must give them again.
-LIVE = json.loads((TESTDATA / "live_compose_hashes.json").read_text())
+# The compose hash each CVM must render to at this commit. A change to a compose changes them in the same pull
+# request, so a hash never moves without someone writing the new value down.
+EXPECTED = json.loads((TESTDATA / "expected_compose_hashes.json").read_text())
 POLICY = json.loads((ROOT / "tools" / "policy.json").read_text())
 
 CVM = {"cvm": "usw9-aa", "name": "demo-usw9-aa", "app_id": "00" * 20, "vm_uuid": "11111111-2222-3333-4444-555555555555",
@@ -132,8 +132,9 @@ class Workloads(unittest.TestCase):
                 for _, _, app_compose, digest in rendered:
                     self.assertEqual(render.compose_hash(app_compose), digest)
 
-    def test_live_compose_hashes(self):
-        for name, expected in LIVE["workloads"].items():
+    def test_expected_compose_hashes(self):
+        self.assertEqual(sorted(EXPECTED["workloads"]), self.names())
+        for name, expected in EXPECTED["workloads"].items():
             with self.subTest(name):
                 _, rendered = render.render(name)
                 self.assertEqual({cvm["cvm"]: digest for cvm, _, _, digest in rendered}, expected)

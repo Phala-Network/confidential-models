@@ -51,7 +51,8 @@ repository renders for that CVM.
 - every model revision is a full 40-hex commit;
 - a CVM's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
 - secure time is on, logs are not public, attestation data is public, and the pre-launch script is pinned by hash;
-- the app-compose bytes match Phala Cloud's own test vectors, and the rendered hashes match the running CVMs.
+- the app-compose bytes match Phala Cloud's own test vectors, and every CVM renders to the hash recorded in
+  `tools/testdata/expected_compose_hashes.json`, so a hash never changes without the new value being written down.
 
 A pull request's summary lists the compose hash of every CVM before and after the change.
 
