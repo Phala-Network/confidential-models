@@ -11,6 +11,7 @@ every compose hash from a checkout.
 | --- | --- |
 | `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
 | `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the CVMs. |
+| `workloads/<workload>/accepted-releases.json` | The releases of the workload that are accepted now. |
 | `models.json` | Model ID to workload. |
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each CVM's compose and app-compose, and computes the compose hash. |
@@ -30,6 +31,31 @@ python3 tools/render.py render qwen3-8-27b --out rendered   # the files themselv
 
 `rendered/<workload>/app-compose.<cvm>.json` is the exact document dstack hashes; `sha256sum` of it is the
 compose hash.
+
+## Releases
+
+A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
+
+- `measurements.json`: every CVM's compose hash, the image digests, the model revisions, the OS image and the KMS key;
+- `app-compose.<cvm>.json` and `docker-compose.<cvm>.yaml` for each CVM.
+
+`release.yml` is started by hand on `main`; it tags the commit and starts `release-publish.yml` on the tag, which
+renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
+release deploys nothing.
+
+A signature shows that a release was published. Whether it still stands is in
+`workloads/<workload>/accepted-releases.json`: adding a tag accepts a release, removing one revokes it, and its
+`version` goes up by one on every change so an older list cannot be passed off as current. The list is signed on
+`main` by `accepted-releases.yml`.
+
+```sh
+gh attestation verify measurements.json -R Phala-Network/confidential-models \
+  --cert-identity-regex '^https://github.com/Phala-Network/confidential-models/\.github/workflows/release-publish\.yml@refs/tags/qwen3-8-27b/' \
+  --deny-self-hosted-runners
+```
+
+While this repository is private, attestations are unavailable: releases are published as prereleases marked
+unsigned, and the command above has nothing to verify.
 
 ## Check a running CVM
 

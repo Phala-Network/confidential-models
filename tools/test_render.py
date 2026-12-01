@@ -153,6 +153,15 @@ class Workloads(unittest.TestCase):
         self.assertTrue(all(image["digest"].startswith("sha256:") for image in got["images"]))
         self.assertEqual([cvm["compose_hash"] for cvm in got["cvms"]], [digest for *_, digest in render.render(name)[1]])
 
+    def test_release_notes(self):
+        name = self.names()[0]
+        measured = render.measurements(name, f"{name}/2026-12-01", "c" * 40)
+        notes = render.release_notes(measured)
+        for cvm in measured["cvms"]:
+            self.assertIn(cvm["compose_hash"], notes)
+        self.assertNotIn("Unsigned", notes)
+        self.assertIn("Unsigned", render.release_notes(measured, signed=False))
+
     def test_a_changed_pre_launch_script_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             name = self.names()[0]

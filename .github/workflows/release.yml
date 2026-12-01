@@ -1,0 +1,79 @@
+# Phase 1 of a release: run this by hand from the default branch.
+# It tags the current commit <workload>/<UTC date>[-N] and starts release-publish.yml on that tag, which
+# renders, signs and publishes. A release is a statement about what should run; it deploys nothing.
+name: Release
+run-name: Release ${{ inputs.workload }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: Workload directory name, such as qwen3-8-27b
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ inputs.workload }}
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the release tag
+      actions: write # start release-publish.yml
+    steps:
+      - name: Require the default branch and a plain workload name
+        env:
+          WORKLOAD: ${{ inputs.workload }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" != "branch" || "$REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            echo "::error::Releases start from $DEFAULT_BRANCH"; exit 1
+          fi
+          if [[ ! "$WORKLOAD" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::Not a workload name: $WORKLOAD"; exit 1
+          fi
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Tests and policy checks
+        env:
+          WORKLOAD: ${{ inputs.workload }}
+        run: |
+          set -euo pipefail
+          test -f "workloads/$WORKLOAD/workload.json" || { echo "::error::No workload $WORKLOAD"; exit 1; }
+          python3 -m unittest discover -s tools
+          python3 tools/render.py check "$WORKLOAD"
+
+      - name: Tag the commit
+        id: tag
+        env:
+          WORKLOAD: ${{ inputs.workload }}
+        run: |
+          set -euo pipefail
+          base="$WORKLOAD/$(date -u +%F)"
+          tag="$base"
+          n=1
+          while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do
+            n=$((n + 1))
+            tag="$base-$n"
+          done
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Tagged \`$tag\` at \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # A tag pushed with GITHUB_TOKEN starts no workflow, so start the publish workflow explicitly.
+      - name: Start the publish workflow on the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh workflow run release-publish.yml --ref "$TAG"

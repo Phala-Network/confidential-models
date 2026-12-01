@@ -50,11 +50,16 @@ jobs:
             docker compose -f "$file" config --quiet
           done
 
-      - name: Compose hash changes
+      - name: Accepted releases
+        if: github.event_name != 'pull_request'
+        run: python3 tools/accepted.py check
+
+      - name: Accepted releases and compose hash changes against the base
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          python3 tools/accepted.py check --base "$RUNNER_TEMP/base"
           python3 tools/hash_diff.py "$RUNNER_TEMP/base" . | tee -a "$GITHUB_STEP_SUMMARY"
