@@ -11,6 +11,8 @@ A workload is workloads/<workload>/: docker-compose.template.yaml and workload.j
 same on every CVM; the placeholders are
     @CVM@                    the CVM's short name, as in workload.json's cvms[].cvm
     @CVM_UUID@               its VM UUID
+    @DOMAIN@                 the sole domain of a single-origin CVM
+    @LOKI_SOURCE_ID@         its public 32-hex Loki collector username
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
 
 app-compose.<cvm>.json is, byte for byte, what Phala Cloud hashes for the same fields on a dstack OS image at or
@@ -66,7 +68,7 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(CVM|CVM_UUID|CONFIG_SHA256)(?:\(([A-Za-z0-9_.-]+)\))?@")
+PLACEHOLDER = re.compile(r"@(CVM|CVM_UUID|DOMAIN|LOKI_SOURCE_ID|CONFIG_SHA256)(?:\(([A-Za-z0-9_.-]+)\))?@")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
 IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$")
 IMAGE_REFERENCE = re.compile(r"^(?P<repository>[^@:]+(?::\d+/[^@:]+)?)(?::(?P<tag>[^@]+))?@(?P<digest>sha256:[0-9a-f]{64})$")
@@ -147,6 +149,20 @@ def render_compose(template, cvm):
             return match.group(0)
         if argument:
             raise RenderError(f"{match.group(0)} takes no argument")
+        if kind == "DOMAIN":
+            domains = cvm.get("domains", [])
+            if not isinstance(domains, list) or len(domains) != 1 or not isinstance(domains[0], str):
+                raise RenderError("@DOMAIN@ needs exactly one CVM domain")
+            domain = domains[0]
+            label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+            if len(domain) > 253 or not re.fullmatch(rf"(?:{label}\.)+{label}", domain):
+                raise RenderError("@DOMAIN@ needs a lowercase DNS name")
+            return domain
+        if kind == "LOKI_SOURCE_ID":
+            source = cvm.get("loki_source_id")
+            if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{32}", source):
+                raise RenderError("@LOKI_SOURCE_ID@ needs a 32-hex cvms[].loki_source_id")
+            return source
         return cvm["cvm"] if kind == "CVM" else cvm["vm_uuid"]
 
     compose = PLACEHOLDER.sub(plain, template)

@@ -74,6 +74,22 @@ class Placeholders(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(render.RenderError):
                 render.render_compose(TEMPLATE + f"# {bad}\n", CVM)
 
+    def test_each_origin_binds_its_own_logging_destination(self):
+        template = TEMPLATE.replace('end = true', 'source = "@LOKI_SOURCE_ID@"\n      origin = "@DOMAIN@"')
+        for digit, domain in (("a", "a.example.org"), ("b", "b.example.org")):
+            cvm = dict(CVM, domains=[domain], loki_source_id=digit * 32)
+            result = render.render_compose(template, cvm)
+            content = render.config_content(result, "app-config")
+            self.assertIn(f'source = "{digit * 32}"\norigin = "{domain}"', content)
+            self.assertIn(render.sha256(content), result)
+        for domain in ("a.example.org\nselector", "a.example.org/path"):
+            with self.assertRaises(render.RenderError):
+                render.render_compose("@DOMAIN@", dict(CVM, domains=[domain]))
+        with self.assertRaises(render.RenderError):
+            render.render_compose("@DOMAIN@", dict(CVM, domains=["a.example.org", "b.example.org"]))
+        with self.assertRaises(render.RenderError):
+            render.render_compose("@LOKI_SOURCE_ID@", dict(CVM, loki_source_id="https://other.example"))
+
     def test_a_digest_is_not_a_placeholder(self):
         self.assertIn("@sha256:" + "a" * 64, render.render_compose(TEMPLATE, CVM))
 
@@ -161,6 +177,26 @@ class Workloads(unittest.TestCase):
             self.assertIn(cvm["compose_hash"], notes)
         self.assertNotIn("Unsigned", notes)
         self.assertIn("Unsigned", render.release_notes(measured, signed=False))
+
+    def test_pinned_disabled_input_reproduces_cloud_omission(self):
+        pin = {"file": "pre-launch/disabled", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+        workload = {"workload": "demo", "cvms": [CVM], "pre_launch_script": pin,
+                    "app_compose": dict(POLICY["required_app_compose"])}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            directory = root / "workloads/demo"
+            directory.mkdir(parents=True)
+            (directory / "workload.json").write_text(json.dumps(workload))
+            (directory / "docker-compose.template.yaml").write_text(TEMPLATE)
+            script = root / pin["file"]
+            script.parent.mkdir()
+            script.write_bytes((ROOT / pin["file"]).read_bytes())
+            _, rendered = render.render("demo", root)
+            self.assertNotIn("pre_launch_script", json.loads(rendered[0][2]))
+            self.assertEqual(render.problems(workload, rendered, POLICY), [])
+            script.write_bytes(b"\n")
+            with self.assertRaises(render.RenderError):
+                render.render("demo", root)
 
     def test_a_changed_pre_launch_script_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

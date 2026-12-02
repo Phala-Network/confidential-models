@@ -18,8 +18,13 @@ every compose hash from a checkout.
 | `tools/provenance.py` | Verifies the build attestations of the images that have one. |
 | `tools/policy.json` | What the checks allow: image repositories and the provenance each must carry, environment variable names, required settings. |
 
-A **workload** is one compose template. It can serve several models and run on several CVMs. The CVMs of a
-workload differ only in their name, their VM UUID and values derived from those, so each has its own compose hash.
+A **workload** is one compose template. It can serve several models and run on several CVMs. Each CVM has its own
+name, UUID, domains and compose hash. Single-origin workloads can render the sole domain with `@DOMAIN@` and a
+collector username with `@LOKI_SOURCE_ID@` from `cvms[].loki_source_id`. The collector password stays in the sealed env.
+
+For an app deployed with `--no-pre-launch-script`, set `pre_launch_script.file` to `pre-launch/disabled` and its
+`sha256` to `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`. This pins the empty input.
+Rendering verifies its zero bytes. Phala Cloud omits the field from the canonical app-compose in this case.
 
 ## Reproduce a compose hash
 

@@ -49,6 +49,7 @@ jobs:
           # Placeholders for the `${NAME:?}` references. A CVM fills them from its sealed env.
           TOKEN: placeholder
           HF_TOKEN: placeholder
+          LOKI_WRITE_PASSWORD: placeholder
           CLOUDFLARE_API_TOKEN: placeholder
           CERTBOT_EMAIL: placeholder@example.com
           DSTACK_GATEWAY_DOMAIN: example.com
