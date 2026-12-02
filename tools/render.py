@@ -182,8 +182,8 @@ def render_compose(template, cvm):
 def load_workload(name, root=ROOT):
     directory = Path(root) / "workloads" / name
     try:
-        workload = json.loads((directory / "workload.json").read_text())
-        template = (directory / "docker-compose.template.yaml").read_text()
+        workload = json.loads((directory / "workload.json").read_bytes())
+        template = (directory / "docker-compose.template.yaml").read_text(encoding="utf-8")
     except FileNotFoundError as error:
         raise RenderError(f"{error.filename}: not found") from None
     if workload.get("workload") != name:
@@ -194,7 +194,7 @@ def load_workload(name, root=ROOT):
     script = workload.get("pre_launch_script")
     text = None
     if script:
-        text = (Path(root) / script["file"]).read_text()
+        text = (Path(root) / script["file"]).read_text(encoding="utf-8")
         if sha256(text) != script["sha256"]:
             raise RenderError(f"{script['file']} is not the script workload.json pins ({script['sha256'][:12]}…)")
     return workload, template, text
@@ -374,7 +374,7 @@ def main(argv=None):
                 raise RenderError("--commit must be a 40-hex commit")
             text = json.dumps(measurements(args.workload, args.release, args.commit), indent=2, ensure_ascii=False) + "\n"
             if args.out:
-                args.out.write_text(text)
+                args.out.write_bytes(text.encode("utf-8"))
             else:
                 sys.stdout.write(text)
             return 0
@@ -386,7 +386,7 @@ def main(argv=None):
             out = args.out / args.workload
             out.mkdir(parents=True, exist_ok=True)
             for cvm, compose, app_compose, digest in rendered:
-                (out / f"docker-compose.{cvm['cvm']}.yaml").write_text(compose)
+                (out / f"docker-compose.{cvm['cvm']}.yaml").write_bytes(compose.encode("utf-8"))
                 (out / f"app-compose.{cvm['cvm']}.json").write_bytes(app_compose)
                 print(f"{cvm['cvm']}\t{digest}")
         else:

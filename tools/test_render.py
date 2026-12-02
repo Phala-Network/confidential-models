@@ -212,6 +212,15 @@ class Workloads(unittest.TestCase):
 
 
 class CommandLine(unittest.TestCase):
+    def test_yaml_asset_bytes_equal_the_measured_compose_on_every_platform(self):
+        name = Workloads().names()[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(render.main(["render", name, "--out", tmp]), 0)
+            for manifest in (Path(tmp) / name).glob("app-compose.*.json"):
+                short = manifest.name[len("app-compose."):-len(".json")]
+                yaml = manifest.with_name(f"docker-compose.{short}.yaml")
+                self.assertEqual(yaml.read_bytes(), json.loads(manifest.read_bytes())["docker_compose_file"].encode())
+
     def test_measurements_refuses_a_bad_tag_or_commit(self):
         name = Workloads().names()[0]
         self.assertEqual(render.main(["measurements", name, "--release", f"{name}/v1.0.0", "--commit", "c" * 40]), 1)
