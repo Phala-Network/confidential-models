@@ -11,7 +11,7 @@ every compose hash from a checkout.
 | --- | --- |
 | `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
 | `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the CVMs. |
-| `workloads/<workload>/accepted-releases.json` | The releases of the workload that are accepted now. |
+| `accepted-releases.json` | The releases that are accepted now, per workload, with the compose hash of each CVM. |
 | `models.json` | Model ID to workload. |
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each CVM's compose and app-compose, and computes the compose hash. |
@@ -44,10 +44,16 @@ A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
 renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
 release deploys nothing.
 
-A signature shows that a release was published. Whether it still stands is in
-`workloads/<workload>/accepted-releases.json`: adding a tag accepts a release, removing one revokes it, and its
-`version` goes up by one on every change so an older list cannot be passed off as current. The list is signed on
-`main` by `accepted-releases.yml`.
+A signature shows that a release was published. Whether it still stands is in `accepted-releases.json`: adding a
+release accepts it, removing one revokes it. The file carries each accepted release's compose hashes, which must be
+the ones the tagged source renders, and a `sequence` that goes up by one on every change so an older list cannot be
+passed off as current. `enforce` says, per workload, whether a gateway may refuse a CVM that runs anything else; it
+is turned on once every CVM of the workload runs an accepted release. The file is signed on `main` by
+`accepted-releases.yml`.
+
+To accept a release, add the output of `python3 tools/accepted.py hashes <tag>` under its workload and raise
+`sequence` by one. Accept the new release first, deploy it, and only then remove the one it replaces: a CVM that
+still runs a revoked release is refused where `enforce` is on.
 
 ```sh
 gh attestation verify measurements.json -R Phala-Network/confidential-models \
