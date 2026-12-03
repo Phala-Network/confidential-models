@@ -10,17 +10,21 @@ import provenance
 ROOT = Path(__file__).resolve().parent.parent
 POLICY = {"images": {
     "ghcr.io/up/required": {"built_by": "upstream", "provenance": {
-        "repository": "Up/source", "workflow": ".github/workflows/release.yml"}},
+        "repository": "Up/source", "repository_id": 11, "workflow": ".github/workflows/release.yml"}},
     "ghcr.io/us/ours": {"built_by": "phala", "provenance": {
-        "repository": "Us/ours", "workflow": ".github/workflows/release.yml"}},
+        "repository": "Us/ours", "repository_id": 22, "workflow": ".github/workflows/release.yml"}},
     "docker.io/library/plain": {"built_by": "upstream", "provenance": None},
 }}
 IMAGES = [{"repository": name, "tag": "v1", "digest": "sha256:" + "a" * 64} for name in POLICY["images"]]
 
 
-def certificate(repository, workflow=".github/workflows/release.yml", ref="refs/tags/v1", runner="github-hosted"):
+IDS = {"Up/source": 11, "Us/ours": 22}
+
+
+def certificate(repository, workflow=".github/workflows/release.yml", ref="refs/tags/v1", runner="github-hosted", number=None):
     return {"subjectAlternativeName": f"https://github.com/{repository}/{workflow}@{ref}",
-            "sourceRepositoryDigest": "c" * 40, "runnerEnvironment": runner}
+            "sourceRepositoryDigest": "c" * 40, "runnerEnvironment": runner,
+            "sourceRepositoryIdentifier": str(IDS.get(repository, 0) if number is None else number)}
 
 
 def verifier(answers):
@@ -46,7 +50,8 @@ class Check(unittest.TestCase):
     def test_the_wrong_signer_does_not_count(self):
         for wrong in (certificate("Someone/else"), certificate("Up/source", workflow=".github/workflows/other.yml"),
                       certificate("Up/source", runner="self-hosted"), certificate("Up/source-fork"),
-                      certificate("Up/source", ref="refs/heads/main")):
+                      certificate("Up/source", ref="refs/heads/main"),
+                      certificate("Up/source", number=99)):  # the name, taken over by another repository
             with self.subTest(wrong["subjectAlternativeName"]):
                 _, problems = provenance.check(IMAGES[:1], POLICY, verifier({"ghcr.io/up/required": [wrong]}))
                 self.assertEqual(len(problems), 1)
@@ -66,7 +71,8 @@ class Policy(unittest.TestCase):
                 if wanted is not None:
                     self.assertRegex(wanted["repository"], r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
                     self.assertRegex(wanted["workflow"], r"^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$")
-                    self.assertEqual(set(wanted), {"repository", "workflow"})
+                    self.assertEqual(set(wanted), {"repository", "repository_id", "workflow"})
+                    self.assertIs(type(wanted["repository_id"]), int)
                 if rule["built_by"] == "phala":
                     self.assertIsNotNone(wanted, "an image we build must name the repository that builds it")
 

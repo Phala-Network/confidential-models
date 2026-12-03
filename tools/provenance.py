@@ -7,8 +7,10 @@ ref and commit it names. tools/policy.json says, per image repository, what is e
 
     provenance: null                     a third-party image that publishes none this checks; the digest pin is all
                                          there is
-    provenance: {repository, workflow}   the image must carry one, signed by that workflow of that repository on a
-                                         GitHub-hosted runner at a tag
+    provenance: {repository,             the image must carry one, signed by that workflow of that repository on a
+                 repository_id,          GitHub-hosted runner at a tag. The repository is matched by its number as well
+                 workflow}               as its name: a name can be taken over after a rename or a deletion, the
+                                         number cannot
 
 With --measurements, each image's `provenance` in that measurements.json is filled in and the file rewritten.
 Needs the GitHub CLI (`gh`) and network access. Exits 1 when an expected attestation is missing or wrong.
@@ -49,6 +51,8 @@ def identity(certificate, rule):
     if workflow != rule["workflow"] or not ref.startswith("refs/tags/"):
         return None
     if certificate.get("runnerEnvironment") != "github-hosted":
+        return None
+    if str(certificate.get("sourceRepositoryIdentifier")) != str(rule["repository_id"]):
         return None
     return {"repository": rule["repository"], "workflow": workflow, "ref": ref,
             "commit": certificate.get("sourceRepositoryDigest")}
