@@ -52,6 +52,21 @@ class CloudDump(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(dump).hexdigest(), case["hash"])
                 self.assertEqual(render.compose_hash(dump), case["hash"])
 
+    def test_the_form_for_os_images_below_0_6(self):
+        fields = {"name": "", "docker_compose_file": "services: {}\n"}
+        legacy = json.loads(render.cloud_app_compose(fields, legacy=True))
+        self.assertEqual(legacy["manifest_version"], 2)
+        self.assertNotIn("init_script", legacy)
+        self.assertEqual(json.loads(render.cloud_app_compose(fields))["manifest_version"], "3")
+        dump = render.cloud_app_compose(fields, legacy=True)
+        self.assertEqual(render.compose_hash(dump), hashlib.sha256(dump).hexdigest())
+        self.assertTrue(render.before_0_6("dstack-0.5.15"))
+        self.assertTrue(render.before_0_6("dstack-nvidia-0.5.4"))
+        self.assertFalse(render.before_0_6("dstack-0.6.0"))
+        self.assertFalse(render.before_0_6("dstack-0.10.1"))
+        with self.assertRaises(render.RenderError):
+            render.before_0_6("dstack")
+
     def test_refuses_an_unknown_field_and_a_missing_name(self):
         with self.assertRaises(render.RenderError):
             render.cloud_app_compose({"name": "x", "surprise": 1})

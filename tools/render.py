@@ -13,8 +13,9 @@ same on every CVM; the placeholders are
     @CVM_UUID@               its VM UUID
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
 
-app-compose.<cvm>.json is, byte for byte, what Phala Cloud hashes for the same fields on a dstack OS image at or
-after 0.6.0. Its SHA-256 is the compose hash dstack measures into RTMR3.
+app-compose.<cvm>.json is, byte for byte, what Phala Cloud hashes for the same fields on the workload's dstack OS
+image. Its SHA-256 is the compose hash dstack measures into RTMR3. Phala Cloud writes an older form for OS images
+below 0.6.0 (see cloud_app_compose); the OS version comes from workload.json's os_image.name.
 
 The output never holds a credential: secrets stay `${NAME}` references that the CVM fills from its sealed env.
 Standard library only, so anyone can run it from a checkout.
@@ -87,8 +88,21 @@ def deterministic_json(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def cloud_app_compose(fields):
-    """Phala Cloud's AppComposeV2.dump_string for a dstack OS image at or after 0.6.0: the bytes it hashes."""
+def before_0_6(os_image_name):
+    """Whether `dstack-0.5.15`, `dstack-nvidia-0.5.4` and the like name an OS image below 0.6.0."""
+    match = re.search(r"-(\d+)\.(\d+)\.(\d+)", os_image_name)
+    if not match:
+        raise RenderError(f"os_image.name {os_image_name!r} holds no x.y.z version")
+    return tuple(int(part) for part in match.groups()) < (0, 6, 0)
+
+
+def cloud_app_compose(fields, legacy=False):
+    """Phala Cloud's AppComposeV2.dump_string: the bytes it hashes.
+
+    `legacy` is the form for an OS image below 0.6.0: the integer manifest_version 2 and no empty init_script.
+    Phala Cloud's public test vectors cover only the current form. The legacy one reproduced the compose hash
+    of a running dstack-0.5.15 CVM when it was written (2026-12-03), from that CVM's own app-compose.
+    """
     unknown = set(fields) - set(CLOUD_DEFAULTS) - {"name"}
     if unknown or "name" not in fields:
         raise RenderError(f"not an app compose: unknown fields {sorted(unknown)}, or no name")
@@ -105,13 +119,16 @@ def cloud_app_compose(fields):
             del dump[name]
     scripts = dump["init_script"]
     dump["init_script"] = [scripts] if scripts and isinstance(scripts, str) else list(scripts or [])
-    dump["manifest_version"] = "3"
+    dump["manifest_version"] = 2 if legacy else "3"
+    if legacy and not dump["init_script"]:
+        del dump["init_script"]
     return deterministic_json(dump)
 
 
 def compose_hash(app_compose_bytes):
     """Recompute from an app-compose.json. Its bytes are already Cloud's dump, so this also equals `sha256sum`."""
-    return sha256(cloud_app_compose(json.loads(app_compose_bytes)))
+    fields = json.loads(app_compose_bytes)
+    return sha256(cloud_app_compose(fields, legacy=fields.get("manifest_version") == 2))
 
 
 def config_content(compose, name):
@@ -200,7 +217,8 @@ def render(name, root=ROOT):
     out = []
     for cvm in workload["cvms"]:
         compose = render_compose(template, cvm)
-        app_compose = cloud_app_compose(app_compose_fields(workload, cvm, compose, pre_launch_script))
+        app_compose = cloud_app_compose(app_compose_fields(workload, cvm, compose, pre_launch_script),
+                                        legacy=before_0_6(workload["os_image"]["name"]))
         out.append((cvm, compose, app_compose, sha256(app_compose)))
     return workload, out
 

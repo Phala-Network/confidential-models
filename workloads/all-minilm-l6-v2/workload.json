@@ -5,8 +5,8 @@
     "sentence-transformers/all-minilm-l6-v2"
   ],
   "os_image": {
-    "name": "dstack-0.6.7",
-    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+    "name": "dstack-0.5.15",
+    "os_image_hash": "4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca"
   },
   "pre_launch_script": {
     "file": "pre-launch/v0.0.21.sh",
@@ -18,22 +18,9 @@
       "tproxy-net"
     ],
     "gateway_enabled": true,
-    "init_script": [],
-    "key_provider": "kms",
-    "key_provider_id": "3059301306072a8648ce3d020106082a8648ce3d03010703420004e8e325a477b0bf22800dc927a46c68638938d283fe73d1f9028eeac7028193f3470122193875f598b7addc503e534712ab437b4120776bbac32ddf8897f844ee",
     "kms_enabled": true,
     "local_key_provider_enabled": false,
-    "manifest_version": "3",
     "no_instance_id": false,
-    "port_policy": {
-      "ports": [
-        {
-          "port": 443,
-          "pp": false
-        }
-      ],
-      "restrict_mode": true
-    },
     "public_logs": false,
     "public_sysinfo": true,
     "public_tcbinfo": true,

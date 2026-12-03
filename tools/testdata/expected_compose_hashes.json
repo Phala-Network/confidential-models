@@ -2,7 +2,7 @@
   "_comment": "The compose hash each CVM must render to at this commit. A pull request that changes a compose changes these on purpose, in the same pull request. The qwen3-8-27b values equalled the running CVMs on 2026-12-01 (Phala Cloud `compose_hash` and the gateway's attested sessions at https://inference.phala.com/v1/aci/sessions). The all-minilm-l6-v2 value is a release that is not deployed yet.",
   "workloads": {
     "all-minilm-l6-v2": {
-      "prod7": "3f1e558e0357389d5af463d3e91fdb49f34c80f7b6117c2a1b71f2f02643f41c"
+      "prod7": "52e45139822121ed7f265175dea0a893b4763711d365ffc78ee0932ad1af8dd3"
     },
     "qwen3-8-27b": {
       "usw7-b1": "33e81a28c2f70cf1a4dd86c1088223fc48a36b7521c9ed80a910b72f32e05a0d",
