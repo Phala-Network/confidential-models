@@ -174,8 +174,6 @@ class Workloads(unittest.TestCase):
         notes = render.release_notes(measured)
         for cvm in measured["cvms"]:
             self.assertIn(cvm["compose_hash"], notes)
-        self.assertNotIn("Unsigned", notes)
-        self.assertIn("Unsigned", render.release_notes(measured, signed=False))
 
     def test_a_changed_pre_launch_script_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

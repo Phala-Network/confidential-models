@@ -5,7 +5,7 @@
     render.py render <workload> [--out DIR]     docker-compose.<cvm>.yaml and app-compose.<cvm>.json per CVM
     render.py check  <workload>                 the static policy checks; exits 1 on a problem
     render.py measurements <workload> --release TAG --commit SHA [--out FILE]
-    render.py notes  <measurements.json> [--unsigned]   release notes in Markdown
+    render.py notes  <measurements.json>   release notes in Markdown
 
 A workload is workloads/<workload>/: docker-compose.template.yaml and workload.json. The template holds what is the
 same on every CVM; the placeholders are
@@ -329,12 +329,9 @@ def measurements(name, release, commit, root=ROOT):
     }
 
 
-def release_notes(measured, signed=True):
+def release_notes(measured):
     lines = [f"Workload `{measured['workload']}` at commit `{measured['source_commit']}`, serving "
              + ", ".join(f"`{model}`" for model in measured["models"]) + ".", ""]
-    if not signed:
-        lines += ["> **Unsigned.** This release was published while the repository was private, where signed "
-                  "attestations are unavailable. Do not rely on it.", ""]
     lines += ["| CVM | Domain | Compose hash |", "| --- | --- | --- |"]
     lines += [f"| {cvm['cvm']} | {', '.join(cvm['domains'])} | `{cvm['compose_hash']}` |" for cvm in measured["cvms"]]
     lines += ["", f"OS image: {measured['os']['name']} (`{measured['os']['os_image_hash']}`)", "",
@@ -354,7 +351,6 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     notes = commands.add_parser("notes")
     notes.add_argument("measurements", type=Path)
-    notes.add_argument("--unsigned", action="store_true")
     for command in ("hash", "render", "check", "measurements"):
         sub = commands.add_parser(command)
         sub.add_argument("workload")
@@ -367,7 +363,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "notes":
-            sys.stdout.write(release_notes(json.loads(args.measurements.read_text()), signed=not args.unsigned))
+            sys.stdout.write(release_notes(json.loads(args.measurements.read_text())))
             return 0
         if args.command == "measurements":
             if not re.fullmatch(re.escape(args.workload) + r"/\d{4}-\d{2}-\d{2}(-[1-9]\d*)?", args.release):

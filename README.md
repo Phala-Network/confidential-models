@@ -26,8 +26,8 @@ workload differ only in their name, their VM UUID and values derived from those,
 Python 3.9 or later, no packages:
 
 ```sh
-python3 tools/render.py hash qwen3-8-27b
-python3 tools/render.py render qwen3-8-27b --out rendered   # the files themselves
+python3 tools/render.py hash all-minilm-l6-v2
+python3 tools/render.py render all-minilm-l6-v2 --out rendered   # the files themselves
 ```
 
 `rendered/<workload>/app-compose.<cvm>.json` is the exact document dstack hashes; `sha256sum` of it is the
@@ -51,12 +51,9 @@ A signature shows that a release was published. Whether it still stands is in
 
 ```sh
 gh attestation verify measurements.json -R Phala-Network/confidential-models \
-  --cert-identity-regex '^https://github.com/Phala-Network/confidential-models/\.github/workflows/release-publish\.yml@refs/tags/qwen3-8-27b/' \
+  --cert-identity-regex '^https://github.com/Phala-Network/confidential-models/\.github/workflows/release-publish\.yml@refs/tags/all-minilm-l6-v2/' \
   --deny-self-hosted-runners
 ```
-
-A release whose title ends in "(unsigned)" was published before this repository was public, when signing was
-unavailable. It carries no attestation and is not in any accepted list.
 
 ## Check a running CVM
 
@@ -75,8 +72,8 @@ repository renders for that CVM.
 `python3 tools/render.py check <workload>` and the tests in `tools/test_render.py` run on every pull request:
 
 - every image is pinned by `sha256` digest and comes from a repository in `tools/policy.json`;
-- an image whose repository must carry a build attestation (`provenance.required` in `tools/policy.json`) has a
-  verified one from the named repository and workflow, built on a GitHub-hosted runner;
+- every image we or dstack build carries a verified build attestation from the repository and workflow that
+  `tools/policy.json` names, made on a GitHub-hosted runner at a tag; other third-party images are digest pins only;
 - every model revision is a full 40-hex commit;
 - a CVM's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
 - secure time is on, logs are not public, attestation data is public, and the pre-launch script is pinned by hash;

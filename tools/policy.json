@@ -5,29 +5,28 @@
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/sglang",
-        "required": false
+        "workflow": ".github/workflows/phala-source-check.yml"
       }
     },
     "ghcr.io/phala-network/phala-inference-guard": {
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/phala-inference-guard",
-        "required": false
+        "workflow": ".github/workflows/publish-image.yml"
       }
     },
     "ghcr.io/phala-network/cvm-log-collector": {
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/cvm-log-collector",
-        "required": false
+        "workflow": ".github/workflows/publish-image.yml"
       }
     },
     "ghcr.io/dstack-tee/dstack-ingress": {
       "built_by": "upstream",
       "provenance": {
         "repository": "Dstack-TEE/dstack-examples",
-        "workflow": ".github/workflows/dstack-ingress-release.yml",
-        "required": true
+        "workflow": ".github/workflows/dstack-ingress-release.yml"
       }
     },
     "docker.io/library/haproxy": {
@@ -42,8 +41,7 @@
       "built_by": "upstream",
       "provenance": {
         "repository": "Dstack-TEE/vllm-proxy",
-        "workflow": ".github/workflows/release.yml",
-        "required": true
+        "workflow": ".github/workflows/release.yml"
       }
     },
     "ghcr.io/huggingface/text-embeddings-inference": {

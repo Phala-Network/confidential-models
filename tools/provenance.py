@@ -3,14 +3,15 @@
 
 A digest pins which image runs. It does not say what the image was built from. Where the builder publishes a
 signed build attestation, this verifies it with `gh attestation verify` and records the repository, workflow,
-ref and commit it names. tools/policy.json says, per image repository, whether an attestation is expected:
+ref and commit it names. tools/policy.json says, per image repository, what is expected:
 
-    provenance: null                      none is published in a form this checks; the digest pin is all there is
-    provenance: {..., "required": true}   the image must carry one, from that repository (and workflow, if given)
-    provenance: {..., "required": false}  one is recorded when present; its absence is reported, not refused
+    provenance: null                     a third-party image that publishes none this checks; the digest pin is all
+                                         there is
+    provenance: {repository, workflow}   the image must carry one, signed by that workflow of that repository on a
+                                         GitHub-hosted runner at a tag
 
 With --measurements, each image's `provenance` in that measurements.json is filled in and the file rewritten.
-Needs the GitHub CLI (`gh`) and network access. Exits 1 when a required attestation is missing or wrong.
+Needs the GitHub CLI (`gh`) and network access. Exits 1 when an expected attestation is missing or wrong.
 """
 import argparse
 import json
@@ -39,13 +40,13 @@ def gh_verify(reference, repository):
 
 
 def identity(certificate, rule):
-    """The recorded provenance of one certificate, or None when it is not the workflow the policy names."""
+    """The recorded provenance of one certificate, or None when it is not the policy's workflow run at a tag."""
     prefix = f"https://github.com/{rule['repository']}/"
     name = certificate.get("subjectAlternativeName", "")
     if not name.startswith(prefix) or "@" not in name:
         return None
     workflow, _, ref = name[len(prefix):].partition("@")
-    if rule.get("workflow") and workflow != rule["workflow"]:
+    if workflow != rule["workflow"] or not ref.startswith("refs/tags/"):
         return None
     if certificate.get("runnerEnvironment") != "github-hosted":
         return None
@@ -54,8 +55,8 @@ def identity(certificate, rule):
 
 
 def check(images, policy, verify=gh_verify):
-    """({image repository: provenance or None}, problems, notices) for a measurements-style image list."""
-    found, problems, notices = {}, [], []
+    """({image repository: provenance or None}, problems) for a measurements-style image list."""
+    found, problems = {}, []
     for image in images:
         repository = image["repository"]
         rule = policy["images"].get(repository)
@@ -69,12 +70,10 @@ def check(images, policy, verify=gh_verify):
         matches = [match for certificate in certificates if (match := identity(certificate, wanted))]
         if matches:
             found[repository] = matches[0]
-        elif wanted["required"]:
-            problems.append(f"{repository}@{image['digest']} has no verified attestation from {wanted['repository']}"
-                            + (f" ({wanted['workflow']})" if wanted.get("workflow") else ""))
         else:
-            notices.append(f"{repository}:{image['tag']} carries no build attestation yet; only its digest is pinned")
-    return found, problems, notices
+            problems.append(f"{repository}@{image['digest']} has no verified attestation from {wanted['repository']} "
+                            f"({wanted['workflow']}) at a tag")
+    return found, problems
 
 
 def main(argv=None):
@@ -90,7 +89,7 @@ def main(argv=None):
             measured = json.loads(args.measurements.read_text())
         else:
             measured = render.measurements(args.workload, f"{args.workload}/1970-01-01", "0" * 40)
-        found, problems, notices = check(measured["images"], policy)
+        found, problems = check(measured["images"], policy)
     except (ProvenanceError, render.RenderError, FileNotFoundError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -102,10 +101,8 @@ def main(argv=None):
         elif policy["images"][image["repository"]]["provenance"] is None:
             line = "digest pinned; no attestation is checked for this image"
         else:
-            line = "digest pinned; no attestation found"
+            line = "no attestation found"
         print(f"{image['repository']}: {line}")
-    for notice in notices:
-        print(f"notice: {notice}", file=sys.stderr)
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
     if args.measurements and not problems:
