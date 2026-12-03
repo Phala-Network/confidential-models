@@ -10,8 +10,9 @@ import provenance
 ROOT = Path(__file__).resolve().parent.parent
 POLICY = {"images": {
     "ghcr.io/up/required": {"built_by": "upstream", "provenance": {
-        "repository": "Up/source", "workflow": ".github/workflows/release.yml", "required": True}},
-    "ghcr.io/us/optional": {"built_by": "phala", "provenance": {"repository": "Us/optional", "required": False}},
+        "repository": "Up/source", "workflow": ".github/workflows/release.yml"}},
+    "ghcr.io/us/ours": {"built_by": "phala", "provenance": {
+        "repository": "Us/ours", "workflow": ".github/workflows/release.yml"}},
     "docker.io/library/plain": {"built_by": "upstream", "provenance": None},
 }}
 IMAGES = [{"repository": name, "tag": "v1", "digest": "sha256:" + "a" * 64} for name in POLICY["images"]]
@@ -28,27 +29,26 @@ def verifier(answers):
 
 class Check(unittest.TestCase):
     def test_records_what_is_verified_and_skips_what_is_not_checked(self):
-        found, problems, notices = provenance.check(IMAGES, POLICY, verifier({
-            "ghcr.io/up/required": [certificate("Up/source")], "ghcr.io/us/optional": [certificate("Us/optional")]}))
+        found, problems = provenance.check(IMAGES, POLICY, verifier({
+            "ghcr.io/up/required": [certificate("Up/source")], "ghcr.io/us/ours": [certificate("Us/ours")]}))
         self.assertEqual(problems, [])
-        self.assertEqual(notices, [])
         self.assertEqual(found["ghcr.io/up/required"], {"repository": "Up/source", "workflow": ".github/workflows/release.yml",
                                                         "ref": "refs/tags/v1", "commit": "c" * 40})
         self.assertIsNone(found["docker.io/library/plain"])
 
-    def test_a_missing_required_attestation_is_a_problem_and_an_optional_one_a_notice(self):
-        found, problems, notices = provenance.check(IMAGES, POLICY, verifier({}))
-        self.assertEqual(len(problems), 1)
+    def test_a_missing_attestation_is_a_problem_for_every_image_that_expects_one(self):
+        found, problems = provenance.check(IMAGES, POLICY, verifier({}))
+        self.assertEqual(len(problems), 2)
         self.assertIn("ghcr.io/up/required", problems[0])
-        self.assertEqual(len(notices), 1)
-        self.assertIn("ghcr.io/us/optional", notices[0])
+        self.assertIn("ghcr.io/us/ours", problems[1])
         self.assertEqual(set(found.values()), {None})
 
     def test_the_wrong_signer_does_not_count(self):
         for wrong in (certificate("Someone/else"), certificate("Up/source", workflow=".github/workflows/other.yml"),
-                      certificate("Up/source", runner="self-hosted"), certificate("Up/source-fork")):
+                      certificate("Up/source", runner="self-hosted"), certificate("Up/source-fork"),
+                      certificate("Up/source", ref="refs/heads/main")):
             with self.subTest(wrong["subjectAlternativeName"]):
-                _, problems, _ = provenance.check(IMAGES[:1], POLICY, verifier({"ghcr.io/up/required": [wrong]}))
+                _, problems = provenance.check(IMAGES[:1], POLICY, verifier({"ghcr.io/up/required": [wrong]}))
                 self.assertEqual(len(problems), 1)
 
     def test_an_image_outside_the_policy_is_refused(self):
@@ -65,7 +65,8 @@ class Policy(unittest.TestCase):
                 wanted = rule["provenance"]
                 if wanted is not None:
                     self.assertRegex(wanted["repository"], r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-                    self.assertIsInstance(wanted["required"], bool)
+                    self.assertRegex(wanted["workflow"], r"^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$")
+                    self.assertEqual(set(wanted), {"repository", "workflow"})
                 if rule["built_by"] == "phala":
                     self.assertIsNotNone(wanted, "an image we build must name the repository that builds it")
 

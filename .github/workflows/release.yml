@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       workload:
-        description: Workload directory name, such as qwen3-8-27b
+        description: Workload directory name, such as all-minilm-l6-v2
         required: true
         type: string
 

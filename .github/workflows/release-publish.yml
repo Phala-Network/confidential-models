@@ -68,10 +68,7 @@ jobs:
           python3 tools/provenance.py check "$WORKLOAD" --measurements "out/$WORKLOAD/measurements.json"
           (cd "out/$WORKLOAD" && sha256sum ./*)
 
-      # Attestations need a public repository on this plan. Until the repository is public the release is
-      # published as an unsigned prerelease and says so.
       - name: Sign the release files
-        if: github.event.repository.visibility == 'public'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/${{ steps.tag.outputs.workload }}/*
@@ -81,15 +78,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WORKLOAD: ${{ steps.tag.outputs.workload }}
           TAG: ${{ github.ref_name }}
-          VISIBILITY: ${{ github.event.repository.visibility }}
         run: |
           set -euo pipefail
-          if [[ "$VISIBILITY" == "public" ]]; then
-            python3 tools/render.py notes "out/$WORKLOAD/measurements.json" > notes.md
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --latest=false "out/$WORKLOAD"/*
-          else
-            python3 tools/render.py notes "out/$WORKLOAD/measurements.json" --unsigned > notes.md
-            gh release create "$TAG" --verify-tag --title "$TAG (unsigned)" --notes-file notes.md --latest=false \
-              --prerelease "out/$WORKLOAD"/*
-          fi
+          python3 tools/render.py notes "out/$WORKLOAD/measurements.json" > notes.md
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --latest=false "out/$WORKLOAD"/*
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
