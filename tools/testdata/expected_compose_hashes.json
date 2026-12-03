@@ -2,7 +2,7 @@
   "_comment": "The compose hash each CVM must render to at this commit. A pull request that changes a compose changes these on purpose, in the same pull request.",
   "workloads": {
     "all-minilm-l6-v2": {
-      "prod7": "52e45139822121ed7f265175dea0a893b4763711d365ffc78ee0932ad1af8dd3"
+      "prod7": "6cbd1c6a463e005e43740aaf52059202585e15c634d1871bc42ee3122910994f"
     }
   }
 }

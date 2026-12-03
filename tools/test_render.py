@@ -118,9 +118,15 @@ class Policy(unittest.TestCase):
 
     def test_env_rules(self):
         for envs, text in ((["DSTACK_AUTHORIZED_KEYS", "TOKEN"], "must not hold"), (["HF_TOKEN", "TOKEN"], "never reads"),
-                           (["TOKEN", "TOKEN"], "sorted and distinct")):
+                           (["TOKEN", "TOKEN"], "must be distinct")):
             with self.subTest(envs):
                 self.assertTrue(any(text in p for p in self.found(cvm=dict(CVM, allowed_envs=envs))))
+
+    def test_the_order_of_env_names_is_kept_because_it_is_measured(self):
+        fields = dict(render.CLOUD_DEFAULTS, name="demo", docker_compose_file="services: {}")
+        one = render.cloud_app_compose(dict(fields, allowed_envs=["B", "A"]))
+        other = render.cloud_app_compose(dict(fields, allowed_envs=["A", "B"]))
+        self.assertNotEqual(render.compose_hash(one), render.compose_hash(other))
 
     def test_app_compose_rules(self):
         workload = copy.deepcopy(self.workload)

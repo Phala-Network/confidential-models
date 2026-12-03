@@ -285,8 +285,10 @@ def problems(workload, rendered, policy):
                 found.append(f"{label}: model revision {revision!r} is not a 40-hex commit")
         referenced = set(ENV_REFERENCE.findall(compose))
         allowed = cvm["allowed_envs"]
-        if allowed != sorted(set(allowed)):
-            found.append(f"{label}: allowed_envs must be sorted and distinct")
+        # The order is part of the measured document: it is the order of the CVM's sealed environment, which an
+        # update that keeps that environment cannot change.
+        if len(allowed) != len(set(allowed)):
+            found.append(f"{label}: allowed_envs must be distinct")
         for env in allowed:
             if env in policy["forbidden_envs"]:
                 found.append(f"{label}: allowed_envs must not hold {env}")
