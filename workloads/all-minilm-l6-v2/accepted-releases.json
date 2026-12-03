@@ -1,8 +1,8 @@
 {
   "schema": "accepted-releases/v1",
   "workload": "all-minilm-l6-v2",
-  "version": 2,
+  "version": 3,
   "releases": [
-    "all-minilm-l6-v2/2026-12-03"
+    "all-minilm-l6-v2/2026-12-03-2"
   ]
 }
