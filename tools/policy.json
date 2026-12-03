@@ -37,6 +37,18 @@
     "docker.io/grafana/alloy": {
       "built_by": "upstream",
       "provenance": null
+    },
+    "ghcr.io/dstack-tee/vllm-proxy": {
+      "built_by": "upstream",
+      "provenance": {
+        "repository": "Dstack-TEE/vllm-proxy",
+        "workflow": ".github/workflows/release.yml",
+        "required": true
+      }
+    },
+    "ghcr.io/huggingface/text-embeddings-inference": {
+      "built_by": "upstream",
+      "provenance": null
     }
   },
   "forbidden_envs": [
