@@ -5,6 +5,7 @@
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/sglang",
+        "repository_id": 1324822097,
         "workflow": ".github/workflows/phala-source-check.yml"
       }
     },
@@ -12,6 +13,7 @@
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/phala-inference-guard",
+        "repository_id": 1282035936,
         "workflow": ".github/workflows/publish-image.yml"
       }
     },
@@ -19,6 +21,7 @@
       "built_by": "phala",
       "provenance": {
         "repository": "Phala-Network/cvm-log-collector",
+        "repository_id": 1442676458,
         "workflow": ".github/workflows/publish-image.yml"
       }
     },
@@ -26,6 +29,7 @@
       "built_by": "upstream",
       "provenance": {
         "repository": "Dstack-TEE/dstack-examples",
+        "repository_id": 904954254,
         "workflow": ".github/workflows/dstack-ingress-release.yml"
       }
     },
@@ -41,6 +45,7 @@
       "built_by": "upstream",
       "provenance": {
         "repository": "Dstack-TEE/vllm-proxy",
+        "repository_id": 1109581321,
         "workflow": ".github/workflows/release.yml"
       }
     },

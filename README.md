@@ -78,7 +78,7 @@ repository renders for that CVM.
 `python3 tools/render.py check <workload>` and the tests in `tools/test_render.py` run on every pull request:
 
 - every image is pinned by `sha256` digest and comes from a repository in `tools/policy.json`;
-- every image we or dstack build carries a verified build attestation from the repository and workflow that
+- every image we or dstack build carries a verified build attestation from the repository (matched by name and by number) and workflow that
   `tools/policy.json` names, made on a GitHub-hosted runner at a tag; other third-party images are digest pins only;
 - every model revision is a full 40-hex commit;
 - a CVM's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
