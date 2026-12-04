@@ -110,7 +110,7 @@ def main(argv=None):
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
     if args.measurements and not problems:
-        args.measurements.write_text(json.dumps(measured, indent=2, ensure_ascii=False) + "\n")
+        args.measurements.write_bytes((json.dumps(measured, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     return 1 if problems else 0
 
 
