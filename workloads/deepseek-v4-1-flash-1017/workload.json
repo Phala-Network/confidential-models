@@ -6,8 +6,8 @@
     "phala/deepseek-v4.1-flash-1017-uncensored"
   ],
   "os_image": {
-    "name": "dstack-0.6.7",
-    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+    "name": "dstack-0.6.6",
+    "os_image_hash": "5aa762ee7cddc62174c13e1081d56f7ab2a9aebc513973a1d63b3775fda250ec"
   },
   "pre_launch_script": {
     "file": "pre-launch/disabled",
@@ -21,7 +21,7 @@
     "gateway_enabled": true,
     "init_script": [],
     "key_provider": "kms",
-    "key_provider_id": "3059301306072a8648ce3d020106082a8648ce3d03010703420004ea1c6e8bc884ba04d64ca8ffe6ceb7d9e23d8e85fb261f31e31dd60bde7a28181ce327c6989d3263a2ca9abbe81dfa218dd7027df22eab479176396b0f4c637e",
+    "key_provider_id": "3059301306072a8648ce3d020106082a8648ce3d03010703420004e8e325a477b0bf22800dc927a46c68638938d283fe73d1f9028eeac7028193f3470122193875f598b7addc503e534712ab437b4120776bbac32ddf8897f844ee",
     "kms_enabled": true,
     "local_key_provider_enabled": false,
     "manifest_version": "3",
@@ -49,12 +49,12 @@
   },
   "cvms": [
     {
-      "cvm": "usw16-fast-a",
+      "cvm": "usw16-a",
       "name": "",
       "app_id": null,
       "vm_uuid": null,
       "domains": [
-        "deepseek-v4-1-flash-1017-a.usw16-fast.phala.com"
+        "deepseek-v4-1-flash-1017.usw16-a.phala.com"
       ],
       "allowed_envs": [
         "CERTBOT_EMAIL",
