@@ -2,18 +2,18 @@
 # Requests: model "deepseek/deepseek-v4.1-flash-1017" = base; "deepseek/deepseek-v4.1-flash-1017:unc" = adapter.
 # Based on Phala-Network/phala-models-compose PR #100 at 5cd1d55a9688f5db2a65d90ad6f7c5a6546b6e63.
 # The native SGLang image supports CPU-private Engram and confidential-GPU host allocation for HiCache.
-# PIG source: https://github.com/Phala-Network/phala-inference-guard/commit/d2b62a6a7f212e428d4aab4cdd7bb5add47fcddc (v0.12.41)
+# PIG source: https://github.com/Phala-Network/phala-inference-guard/commit/f667992ef7cf0701b1a580f4881c3af061d25d16 (v0.12.42)
 # Secrets (encrypted env only): TOKEN, LOKI_WRITE_PASSWORD, CLOUDFLARE_API_TOKEN, CERTBOT_EMAIL.
 
 x-domain-dsv41: &domain-dsv41 deepseek-v4-1-flash-1017-a.usw16-fast.phala.com
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-deepseek-v4-1-flash-1017-a.usw16-fast.phala.com.pem
 
 x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:dsv41-tp2-native-40d77cec7b90@sha256:48169b684ad80e04acee506ce108d4b3d82a71946bfb485b65891e07a664f3b9
-x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.41@sha256:e72d0402412fb8fb9192e675ff0f54bc3741d6f9b62d4a96632cc12f68ef260d
+x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
 x-alloy-image: &alloy-image grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
-x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.0@sha256:6f29b15de629b1517b72f843aed20029d49d5b2d4bf43ecf2461f24341ddef82
+x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
 
 x-model-artifacts:
   target:
