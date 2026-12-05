@@ -31,7 +31,7 @@ python3 tools/render.py render all-minilm-l6-v2 --out rendered   # the files the
 ```
 
 `rendered/<workload>/app-compose.<cvm>.json` is the exact document dstack hashes; `sha256sum` of it is the
-compose hash.
+compose hash. The companion `docker-compose.<cvm>.yaml` contains the exact UTF-8 bytes of its `docker_compose_file`.
 
 ## Releases
 

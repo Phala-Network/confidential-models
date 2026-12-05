@@ -386,7 +386,7 @@ def main(argv=None):
             out = args.out / args.workload
             out.mkdir(parents=True, exist_ok=True)
             for cvm, compose, app_compose, digest in rendered:
-                (out / f"docker-compose.{cvm['cvm']}.yaml").write_text(compose)
+                (out / f"docker-compose.{cvm['cvm']}.yaml").write_bytes(compose.encode("utf-8"))
                 (out / f"app-compose.{cvm['cvm']}.json").write_bytes(app_compose)
                 print(f"{cvm['cvm']}\t{digest}")
         else:
