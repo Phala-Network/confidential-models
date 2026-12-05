@@ -195,6 +195,17 @@ class Workloads(unittest.TestCase):
 
 
 class CommandLine(unittest.TestCase):
+    def test_rendered_yaml_matches_the_measured_compose_bytes(self):
+        name = Workloads().names()[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(render.main(["render", name, "--out", tmp]), 0)
+            out = Path(tmp) / name
+            for cvm in EXPECTED["workloads"][name]:
+                with self.subTest(cvm=cvm):
+                    manifest = json.loads((out / f"app-compose.{cvm}.json").read_bytes())
+                    self.assertEqual((out / f"docker-compose.{cvm}.yaml").read_bytes(),
+                                     manifest["docker_compose_file"].encode("utf-8"))
+
     def test_measurements_refuses_a_bad_tag_or_commit(self):
         name = Workloads().names()[0]
         self.assertEqual(render.main(["measurements", name, "--release", f"{name}/v1.0.0", "--commit", "c" * 40]), 1)

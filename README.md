@@ -31,7 +31,7 @@ python3 tools/render.py render all-minilm-l6-v2 --out rendered   # the files the
 ```
 
 `rendered/<workload>/app-compose.<cvm>.json` is the exact document dstack hashes; `sha256sum` of it is the
-compose hash.
+compose hash. The companion `docker-compose.<cvm>.yaml` contains the exact UTF-8 bytes of its `docker_compose_file`.
 
 ## Releases
 
@@ -95,6 +95,8 @@ A pull request's summary lists the compose hash of every CVM before and after th
   platform. Where a workload verifies file hashes itself, the hashes are in its compose.
 - Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's
   `measurements.json` records, per image, the repository, workflow, ref and commit of a verified build
-  attestation, or `null`. Today only `dstack-ingress` has one; the images Phala builds (`sglang`,
-  `phala-inference-guard`, `cvm-log-collector`) are pushed by hand and carry none yet, and `haproxy` and `alloy`
-  are upstream images whose own attestations are not checked here.
+  attestation, or `null`. The DeepSeek workload pins tag-attested builds of SGLang, Phala Inference Guard,
+  CVM Log Collector and dstack-ingress. HAProxy and Alloy use third-party image digests.
+  The DeepSeek V4.1 Flash 1017 engine release `sglang-v1.0.0-phala-deepseek-v4.1-tp2-r3` is based on upstream
+  SGLang `v1.0.0`. Its tag workflow signed the image digest qualified on two confidential B300 GPUs.
+  [Engine release](https://github.com/Phala-Network/sglang/releases/tag/sglang-v1.0.0-phala-deepseek-v4.1-tp2-r3) · [Signed image build](https://github.com/Phala-Network/sglang/actions/runs/47529139991)
