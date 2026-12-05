@@ -8,7 +8,7 @@
 x-domain-dsv41: &domain-dsv41 deepseek-v4-1-flash-1017-a.usw16-fast.phala.com
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-deepseek-v4-1-flash-1017-a.usw16-fast.phala.com.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r2@sha256:fe903a2165cac994dbf181916fb38736cfeaec624a3e1540dbe464ab90f81c43
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r3@sha256:17c774a73608f6ab68be5e43ed8d73b3231eee449c13213f4c279606532d61a5
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
