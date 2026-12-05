@@ -1,0 +1,67 @@
+{
+  "schema": "workload/v1",
+  "workload": "deepseek-v4-1-flash-1017",
+  "models": [
+    "deepseek/deepseek-v4.1-flash-1017",
+    "phala/deepseek-v4.1-flash-1017-uncensored"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.6",
+    "os_image_hash": "5aa762ee7cddc62174c13e1081d56f7ab2a9aebc513973a1d63b3775fda250ec"
+  },
+  "pre_launch_script": {
+    "file": "pre-launch/disabled",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "app_compose": {
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "key_provider": "kms",
+    "key_provider_id": "3059301306072a8648ce3d020106082a8648ce3d03010703420004e8e325a477b0bf22800dc927a46c68638938d283fe73d1f9028eeac7028193f3470122193875f598b7addc503e534712ab437b4120776bbac32ddf8897f844ee",
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "cvms": [
+    {
+      "cvm": "usw16-a",
+      "name": "",
+      "app_id": "9a9959aa4da112e8d55b823f027454d4a4dde041",
+      "vm_uuid": "86873735-146c-458c-84a4-6dafaf137099",
+      "domains": [
+        "deepseek-v4-1-flash-1017.usw16-a.phala.com"
+      ],
+      "allowed_envs": [
+        "CERTBOT_EMAIL",
+        "CLOUDFLARE_API_TOKEN",
+        "LOKI_WRITE_PASSWORD",
+        "TOKEN"
+      ]
+    }
+  ]
+}

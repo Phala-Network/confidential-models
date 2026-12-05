@@ -1,6 +1,8 @@
 {
   "schema": "models/v1",
   "models": {
+    "deepseek/deepseek-v4.1-flash-1017": "deepseek-v4-1-flash-1017",
+    "phala/deepseek-v4.1-flash-1017-uncensored": "deepseek-v4-1-flash-1017",
     "sentence-transformers/all-minilm-l6-v2": "all-minilm-l6-v2"
   }
 }

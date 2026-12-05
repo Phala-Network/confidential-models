@@ -1,0 +1,490 @@
+# Production: DeepSeek V4.1 Flash 1017 + uncensored LoRA v1.3 in one SGLang engine, Phala Cloud usw16-a (2x confidential B300).
+# Requests: model "deepseek/deepseek-v4.1-flash-1017" = base; "deepseek/deepseek-v4.1-flash-1017:unc" = adapter.
+# Based on Phala-Network/phala-models-compose PR #100 at 5cd1d55a9688f5db2a65d90ad6f7c5a6546b6e63.
+# The native SGLang image supports CPU-private Engram and confidential-GPU host allocation for HiCache.
+# PIG source: https://github.com/Phala-Network/phala-inference-guard/commit/d2b62a6a7f212e428d4aab4cdd7bb5add47fcddc (v0.12.41)
+# Secrets (encrypted env only): TOKEN, LOKI_WRITE_PASSWORD, CLOUDFLARE_API_TOKEN, CERTBOT_EMAIL.
+
+x-domain-dsv41: &domain-dsv41 deepseek-v4-1-flash-1017.usw16-a.phala.com
+x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-deepseek-v4-1-flash-1017.usw16-a.phala.com.pem
+
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:dsv41-tp2-native-40d77cec7b90@sha256:48169b684ad80e04acee506ce108d4b3d82a71946bfb485b65891e07a664f3b9
+x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.41@sha256:e72d0402412fb8fb9192e675ff0f54bc3741d6f9b62d4a96632cc12f68ef260d
+x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
+x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
+x-alloy-image: &alloy-image grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
+x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.0@sha256:6f29b15de629b1517b72f843aed20029d49d5b2d4bf43ecf2461f24341ddef82
+
+x-model-artifacts:
+  target:
+    repository: &model-repository deepseek-ai/DeepSeek-V4.1-Flash-1017
+    revision: &model-revision "08c8657f02291e11b6f6b63e0e16014f8e748518"
+    snapshot: &model-snapshot /root/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-V4.1-Flash-1017/snapshots/08c8657f02291e11b6f6b63e0e16014f8e748518
+  adapter:
+    repository: &adapter-repository PhalaCloud/DeepSeek-V4.1-Flash-1017-Uncensored-LoRA
+    revision: &adapter-revision "1ae3dff723bf5278a86beeb759591671cb8d9a1a"
+
+x-logging: &logging
+  driver: journald
+  options:
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: 'false'
+    cache-max-size: 10m
+    cache-max-file: '3'
+    cache-compress: 'true'
+
+services:
+  dstack-ingress-dsv41:
+    image: *ingress-image
+    container_name: dstack-ingress-dsv41
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+    - haproxy-dsv41
+    environment:
+      EVIDENCE_SERVER: "false"
+      DNS_PROVIDER: cloudflare
+      DOMAIN: *domain-dsv41
+      TARGET_ENDPOINT: http://haproxy-dsv41:80
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      GATEWAY_DOMAIN: _.dstack-pha1-usw2.phala.network
+      SET_CAA: "true"
+      CLIENT_MAX_BODY_SIZE: 100m
+      PROXY_READ_TIMEOUT: 1800s
+      PROXY_SEND_TIMEOUT: 1800s
+      PROXY_CONNECT_TIMEOUT: 600s
+    ports:
+    - "443:443"
+    networks:
+    - public-ingress
+    volumes:
+    - /var/run/tappd.sock:/var/run/tappd.sock
+    - /var/run/dstack.sock:/var/run/dstack.sock
+    - cert-data-dsv41:/etc/letsencrypt
+    - evidences-dsv41:/evidences
+    logging: *logging
+
+  model-downloader-dsv41:
+    image: *sglang-image
+    container_name: model-downloader-dsv41
+    restart: "no"
+    entrypoint: ["hf", "download"]
+    command: [
+      *model-repository,
+      --revision, *model-revision,
+      --max-workers, "24"
+    ]
+    environment:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+      HF_HOME: /root/.cache/huggingface
+    networks:
+    - model-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache:/root/.cache
+    logging: *logging
+
+  adapter-fetch-dsv41:
+    image: *sglang-image
+    container_name: adapter-fetch-dsv41
+    restart: "no"
+    entrypoint: ["hf", "download"]
+    command: [
+      *adapter-repository,
+      adapter_model.safetensors, adapter_config.json,
+      --revision, *adapter-revision,
+      --local-dir, /adapters/unc
+    ]
+    environment:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+    networks:
+    - model-egress
+    volumes:
+    - adapters:/adapters
+    logging: *logging
+
+  sglang-dsv41:
+    image: *sglang-image
+    container_name: sglang-dsv41
+    restart: always
+    stop_grace_period: 10m
+    depends_on:
+      model-downloader-dsv41:
+        condition: service_completed_successfully
+      adapter-fetch-dsv41:
+        condition: service_completed_successfully
+    # Fails closed: the engine never starts unless both pinned adapter files match their SHA256.
+    entrypoint:
+    - /bin/sh
+    - -ec
+    - 'cd "$$1"; printf "%s  adapter_model.safetensors\n%s  adapter_config.json\n" "$$2" "$$3" | sha256sum -c -; shift 3; exec "$$@"'
+    - verify-adapter
+    - /adapters/unc
+    - "15775504c66d9f9759936953c2b9c8655af0222e6e7f7eb15fdc89cdd8a69638"
+    - "81510a84f62ceec2c97652068323d1287a503e19c5ca76f3df249e121044899b"
+    command: [
+      sglang, serve,
+      --model-path, *model-snapshot,
+      --trust-remote-code,
+      --served-model-name, deepseek/deepseek-v4.1-flash-1017,
+      --host, "0.0.0.0",
+      --port, "30000",
+      --tp-size, "2",
+      --ep-size, "2",
+      --engram-config, '{"placement":"cpu_private"}',
+      --enable-hierarchical-cache,
+      --hicache-host-memory-mode, cache,
+      --hicache-ratio, "0.25",
+      --hicache-mem-layout, page_first_direct,
+      --hicache-io-backend, direct,
+      --hicache-write-policy, write_through_selective,
+      --no-enable-decoder-swa-bounded-replay,
+      --mem-fraction-static, "0.75",
+      --context-length, "1048576",
+      --chunked-prefill-size, "8192",
+      --max-prefill-tokens, "8192",
+      --max-running-requests, "64",
+      --swa-prefix-tails, "2048",
+      --schedule-policy, hrrn,
+      --enable-priority-scheduling,
+      --disable-priority-preemption,
+      --default-priority-value, "1",
+      --cuda-graph-backend-decode, full,
+      --cuda-graph-backend-prefill, disabled,
+      --cuda-graph-max-bs-decode, "64",
+      --speculative-algorithm, DSPARK,
+      --speculative-dspark-block-size, "5",
+      --tokenizer-worker-num, "4",
+      --enable-dynamic-batch-tokenizer,
+      --enable-request-time-stats-logging,
+      --reasoning-parser, auto,
+      --tool-call-parser, auto,
+      --default-chat-template-kwargs, "{\"thinking\": true}",
+      --enable-strict-thinking,
+      --stream-response-default-include-usage,
+      --limit-mm-data-per-request, "{\"image\": 512}",
+      --media-url-max-file-size-mb, "32",
+      --enable-lora,
+      --lora-backend, triton,
+      --lora-paths, "unc=/adapters/unc",
+      --max-lora-rank, "45",
+      --max-loras-per-batch, "2",
+      --enable-metrics,
+      --enable-cache-report,
+      --uvicorn-access-log-exclude-prefixes, "/metrics", "/health", "/ready"
+    ]
+    environment:
+      SGLANG_HICACHE_CUDA_HOST_ALLOC: "1"
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+      NVIDIA_DISABLE_REQUIRE: "1"
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      SGLANG_JIT_DEEPGEMM_FAST_WARMUP: "true"
+      SGLANG_MAX_NEW_TOKENS_LIMIT: "262144"
+      # Image URL download timeout in seconds (SGLang default 3).
+      REQUEST_TIMEOUT: "10"
+      # No FLASHINFER_CONFIDENTIAL_COMPUTE override: FlashInfer detects GPU CC via NVML and avoids multicast memory.
+      # NUMA: no GPU-to-node auto-binding in a VM (virtual topology); never crash on bind.
+      SGLANG_NUMA_BIND_V2: "0"
+      SGLANG_AUTO_NUMA_BIND: "0"
+      # The defaults (/root/.triton, /tmp) are not on the persistent volume.
+      TRITON_CACHE_DIR: /root/.cache/triton
+      TORCHINDUCTOR_CACHE_DIR: /root/.cache/torchinductor
+    init: true
+    runtime: nvidia
+    privileged: true
+    # Private IPC; /dev/shm serves NCCL/torch IPC only, 64 GiB is a cap, not a reservation.
+    shm_size: 64gb
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    networks:
+    - serving-private
+    - image-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache:/root/.cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+    - adapters:/adapters:ro
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, --max-time, "10", --output, /dev/null, http://127.0.0.1:30000/ready]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 90m
+    logging: *logging
+
+  phala-inference-guard-dsv41:
+    image: *pig-image
+    container_name: phala-inference-guard-dsv41
+    restart: always
+    stop_grace_period: 2m
+    # service_started, not service_healthy: a failed engine load must not fail app-compose (which stops the CVM and
+    # hides the engine logs). PIG opens its listener only after a valid backend observation and fails closed.
+    depends_on:
+      sglang-dsv41:
+        condition: service_started
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+      UPSTREAM: http://sglang-dsv41:30000
+      # No PREDICTIVE_TPS_REFERENCE: PIG's default 0 disables the TPS health gate, which refuses idle short-output
+      # traffic (it divides decode tokens by forwarded time incl. prefill).
+      # No PREDICTIVE_RUNNING_LIMIT: PIG discovers the engine's 64. A limit of 32 refused half of a sustained
+      # 32-stream load (a finished slot is released only on the next metrics poll), so the router caps concurrency
+      # at 32 (RedPill max_parallel_requests) and PIG keeps headroom above it; window 32 and waiting 3 still apply.
+      PROXY_TIMEOUT_SECONDS: "7200"
+      TLS_CERT_PATH: *cert-path-dsv41
+    runtime: nvidia
+    privileged: true
+    networks:
+    - serving-private
+    volumes:
+    - /var/run/dstack.sock:/var/run/dstack.sock
+    - evidences-dsv41:/evidences:ro
+    logging: *logging
+
+  haproxy-dsv41:
+    image: *haproxy-image
+    container_name: haproxy-dsv41
+    restart: always
+    stop_grace_period: 30s
+    depends_on:
+      phala-inference-guard-dsv41:
+        condition: service_started
+    command: sh -c "crond && haproxy -W -f /usr/local/etc/haproxy/haproxy.cfg"
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+    networks:
+    - public-ingress
+    - serving-private
+    volumes:
+    - cert-data-dsv41:/etc/letsencrypt:ro
+    - evidences-dsv41:/evidences:ro
+    configs:
+    - source: haproxy-config-dsv41
+      target: /usr/local/etc/haproxy/haproxy.cfg
+    - source: haproxy-logrotate-dsv41
+      target: /etc/periodic/daily/haproxy-logrotate
+      mode: 755
+    healthcheck:
+      test: [CMD, haproxy, -c, -f, /usr/local/etc/haproxy/haproxy.cfg]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+    logging: *logging
+
+  alloy-cvm-runtime:
+    image: *alloy-image
+    container_name: alloy-cvm-runtime
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+    - run
+    - --storage.path=/var/lib/phala-alloy
+    - --server.http.listen-addr=127.0.0.1:12345
+    - --disable-reporting
+    - /etc/alloy/config.alloy
+    environment:
+      LOKI_WRITE_PASSWORD: ${LOKI_WRITE_PASSWORD:?required}
+    user: 0:0
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 384m
+    cpus: '0.5'
+    pids_limit: 96
+    networks:
+    - monitoring-egress
+    volumes:
+    - alloy-cvm-runtime-state:/var/lib/phala-alloy
+    configs:
+    - source: alloy-config-cvm-runtime
+      target: /etc/alloy/config.alloy
+    labels:
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
+    logging: *logging
+
+  cvm-log-collector:
+    image: *cvm-log-collector-image
+    container_name: cvm-log-collector
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+    - alloy-cvm-runtime
+    environment:
+      CVM_UUID: ''
+      CVM_REGION: usw16
+    user: 0:0
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - SYSLOG
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 512m
+    cpus: '0.75'
+    pids_limit: 48
+    network_mode: service:alloy-cvm-runtime
+    devices:
+    - /dev/kmsg:/dev/kmsg:r
+    tmpfs:
+    - /run/collector:rw,noexec,nosuid,size=80m,mode=0700
+    volumes:
+    - cvm-log-collector-state:/var/lib/cvm-log-collector
+    - /run/log/journal:/run/log/journal:ro
+    - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
+    logging: *logging
+
+volumes:
+  adapters: {}
+  cert-data-dsv41: {}
+  evidences-dsv41: {}
+  alloy-cvm-runtime-state: {}
+  cvm-log-collector-state: {}
+
+networks:
+  public-ingress: {}
+  serving-private:
+    internal: true
+  model-egress: {}
+  image-egress: {}
+  monitoring-egress: {}
+
+configs:
+  haproxy-config-dsv41:
+    content: |
+      global
+          log stdout local0
+          maxconn 4096
+          log-tag haproxy-dsv41
+          set-var-fmt proc.node_bearer "Bearer %[env(TOKEN)]"
+
+      defaults
+          log     global
+          mode    http
+          option  dontlognull
+          option  http-keep-alive
+          option  http-no-delay
+          option  forwardfor except 127.0.0.0/8
+          option  redispatch
+          retries 2
+          timeout queue 600s
+          timeout connect 60s
+          timeout client  1800s
+          timeout server  1800s
+          timeout http-request 600s
+          timeout http-keep-alive 60s
+          maxconn 4096
+          log-format "%ci:%cp [%t] %ft %b/%s %Tq/%Tw/%Tc/%Tr/%Ta %ST %B %CC %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq"
+
+      resolvers docker
+          nameserver dns 127.0.0.11:53
+          resolve_retries 3
+          timeout resolve 1s
+          timeout retry 1s
+          hold valid 10s
+
+      frontend http_frontend
+          bind *:80
+          mode http
+          acl is_stats path_beg /haproxy-stats
+          acl is_metrics_root path /metrics
+          acl is_server_info path /server_info
+          acl is_loads path /v1/loads
+          acl is_authorized req.hdr(Authorization),secure_memcmp(proc.node_bearer) -m bool
+          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized
+          # Transition: control and edge still send the two-value vocabulary; map it to PIG's three tiers.
+          http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -m str -i premium }
+          http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -m str -i basic }
+          http-request set-path /v1/metrics if is_metrics_root
+          use_backend stats_backend if is_stats
+          use_backend sglang_management_backend if is_server_info or is_loads
+          default_backend pig_backend
+
+      backend pig_backend
+          mode http
+          option httpchk GET /healthz
+          option http-keep-alive
+          http-reuse safe
+          http-response set-header X-Accel-Buffering no
+          http-request set-header X-Real-IP %[src]
+          http-request add-header X-Forwarded-For %[src]
+          server pig phala-inference-guard-dsv41:8000 check maxconn 512 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      backend sglang_management_backend
+          mode http
+          option httpchk GET /health
+          option http-keep-alive
+          http-reuse safe
+          server sglang sglang-dsv41:30000 check maxconn 64 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      backend stats_backend
+          stats enable
+          stats uri /haproxy-stats
+          stats refresh 30s
+          stats show-legends
+          stats show-node
+          stats hide-version
+
+  haproxy-logrotate-dsv41:
+    content: |
+      #!/bin/sh
+      find /var/log -name 'haproxy*.log' -mtime +7 -delete 2>/dev/null
+      if [ -f /var/run/haproxy.pid ]; then
+        kill -USR1 $(cat /var/run/haproxy.pid) 2>/dev/null || true
+      fi
+
+  alloy-config-cvm-runtime:
+    content: |
+      logging {
+        level = "info"
+        format = "logfmt"
+      }
+      loki.source.api "complete_cvm" {
+        http {
+          listen_address = "127.0.0.1"
+          listen_port = 15140
+        }
+        grpc {
+          listen_address = "127.0.0.1"
+          listen_port = 15141
+        }
+        use_incoming_timestamp = true
+        max_send_message_size = "1MiB"
+        forward_to = [loki.relabel.component.receiver]
+      }
+      loki.relabel "component" {
+        forward_to = [loki.write.cpu04.receiver]
+        rule {
+          source_labels = ["service"]
+          target_label = "component"
+        }
+      }
+      loki.write "cpu04" {
+        external_labels = {cvm_name = "deepseek-v4-1-flash-1017-@CVM@", timezone = "UTC"}
+        endpoint {
+          url = "https://grafana.phala.network/loki-onboard/push/9b76c825ea1b93747c6084cfd8470a44/loki/api/v1/push"
+          basic_auth {
+            username = "9b76c825ea1b93747c6084cfd8470a44"
+            password = sys.env("LOKI_WRITE_PASSWORD")
+          }
+          follow_redirects = false
+          remote_timeout = "10s"
+          batch_size = "256KiB"
+          batch_wait = "200ms"
+          min_backoff_period = "1s"
+          max_backoff_period = "30s"
+          max_backoff_retries = 0
+          retry_on_http_429 = true
+        }
+      }
