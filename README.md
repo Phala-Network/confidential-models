@@ -95,6 +95,5 @@ A pull request's summary lists the compose hash of every CVM before and after th
   platform. Where a workload verifies file hashes itself, the hashes are in its compose.
 - Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's
   `measurements.json` records, per image, the repository, workflow, ref and commit of a verified build
-  attestation, or `null`. Today only `dstack-ingress` has one; the images Phala builds (`sglang`,
-  `phala-inference-guard`, `cvm-log-collector`) are pushed by hand and carry none yet, and `haproxy` and `alloy`
-  are upstream images whose own attestations are not checked here.
+  attestation, or `null`. The DeepSeek workload pins tag-attested builds of SGLang, Phala Inference Guard,
+  CVM Log Collector and dstack-ingress. HAProxy and Alloy use third-party image digests.
