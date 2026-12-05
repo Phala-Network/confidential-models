@@ -136,7 +136,7 @@ services:
       --engram-config, '{"placement":"cpu_private"}',
       --enable-hierarchical-cache,
       --hicache-host-memory-mode, cache,
-      --hicache-ratio, "1.02",
+      --hicache-ratio, "0.25",
       --hicache-mem-layout, page_first_direct,
       --hicache-io-backend, direct,
       --hicache-write-policy, write_through_selective,
