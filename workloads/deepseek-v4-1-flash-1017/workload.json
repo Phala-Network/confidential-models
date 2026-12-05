@@ -51,8 +51,8 @@
     {
       "cvm": "usw16-a",
       "name": "",
-      "app_id": null,
-      "vm_uuid": null,
+      "app_id": "9a9959aa4da112e8d55b823f027454d4a4dde041",
+      "vm_uuid": "86873735-146c-458c-84a4-6dafaf137099",
       "domains": [
         "deepseek-v4-1-flash-1017.usw16-a.phala.com"
       ],

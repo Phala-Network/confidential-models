@@ -319,7 +319,7 @@ services:
     depends_on:
     - alloy-cvm-runtime
     environment:
-      CVM_UUID: '@CVM_UUID@'
+      CVM_UUID: ''
       CVM_REGION: usw16
     user: 0:0
     read_only: true
