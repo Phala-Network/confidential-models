@@ -52,6 +52,26 @@
     "ghcr.io/huggingface/text-embeddings-inference": {
       "built_by": "upstream",
       "provenance": null
+    },
+    "ghcr.io/phala-network/pig-tail": {
+      "built_by": "phala",
+      "provenance": {
+        "repository": "Phala-Network/pig-tail",
+        "repository_id": 1377198351,
+        "workflow": ".github/workflows/release-image.yml"
+      }
+    },
+    "ghcr.io/phala-network/kev": {
+      "built_by": "phala",
+      "provenance": {
+        "repository": "Phala-Network/kev",
+        "repository_id": 1411509664,
+        "workflow": ".github/workflows/publish-image.yml"
+      }
+    },
+    "docker.io/vllm/vllm-openai": {
+      "built_by": "upstream",
+      "provenance": null
     }
   },
   "forbidden_envs": [
