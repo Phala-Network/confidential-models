@@ -1,0 +1,523 @@
+#!/usr/bin/env python3
+"""Render a workload's Docker Compose and dstack app-compose for each of its apps, and their compose hashes.
+
+    render.py hash   <workload>                 one line per app: app ID and compose hash
+    render.py render <workload> [--out DIR]     docker-compose.<app_id>.yaml and app-compose.<app_id>.json per app
+    render.py check  <workload>                 the static policy checks; exits 1 on a problem
+    render.py measurements <workload> --release TAG --commit SHA [--out FILE]
+    render.py notes  <measurements.json>   release notes in Markdown
+
+A workload is workloads/<workload>/: docker-compose.template.yaml and workload.json (schema workload/v1). Its
+`apps` are dstack apps, each named by its KMS (one of tools/kms.json) and its app ID; each has its own compose hash.
+The workload's `app_compose` holds the app-compose fields every app shares; an app's own `app_compose` replaces
+single fields of it (a shallow merge). An app on an on-chain KMS gets that KMS in its app-compose (`key_provider`,
+`key_provider_id`) and no pre-launch script; its app contract allows a compose hash only after the KMS's `app_owner`
+adds it. An app on the Phala KMS gets the workload's pinned pre-launch script, if any. The template holds what is
+the same for every app; the placeholders are
+    @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
+    @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
+    @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
+
+app-compose.<app_id>.json is, byte for byte, what Phala Cloud hashes for the same fields on the workload's dstack OS
+image. Its SHA-256 is the compose hash dstack measures into RTMR3. Phala Cloud writes an older form for OS images
+below 0.6.0 (see cloud_app_compose); the OS version comes from workload.json's os_image.name.
+
+The output never holds a credential: secrets stay `${NAME}` references that the CVM fills from its sealed env.
+Standard library only, so anyone can run it from a checkout.
+"""
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MEASUREMENTS_SCHEMA = "workload-measurements/v1"
+WORKLOAD_SCHEMA = "workload/v1"
+KMS = json.loads((ROOT / "tools" / "kms.json").read_text())["kms"]
+
+# What Phala Cloud's AppComposeV2 holds when a field is not given. test_render.py checks the dump these produce
+# against Phala Cloud's own test vectors.
+CLOUD_DEFAULTS = {
+    "allowed_envs": [],
+    "bash_script": None,
+    "default_gateway_domain": None,
+    "docker_compose_file": None,
+    "event_log_version": None,
+    "features": ["kms", "tproxy-net"],
+    "gateway_enabled": True,
+    "init_script": [],
+    "key_provider": None,
+    "key_provider_id": None,
+    "kms_enabled": True,
+    "local_key_provider_enabled": False,
+    "manifest_version": "3",
+    "no_instance_id": False,
+    "port_policy": None,
+    "pre_launch_script": None,
+    "public_logs": True,
+    "public_sysinfo": True,
+    "public_tcbinfo": True,
+    "requirements": None,
+    "runner": "docker-compose",
+    "salt": None,
+    "secure_time": False,
+    "snapshotter": None,
+    "storage_discard": None,
+    "storage_fs": "zfs",
+    "swap_size": None,
+    "tproxy_enabled": True,
+    "verity_volumes": None,
+}
+CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_launch_script", "salt")
+CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
+                         "storage_discard", "swap_size", "verity_volumes")
+
+PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|CONFIG_SHA256)(?:\(([A-Za-z0-9_.-]+)\))?@")
+ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
+IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$")
+IMAGE_REFERENCE = re.compile(r"^(?P<repository>[^@:]+(?::\d+/[^@:]+)?)(?::(?P<tag>[^@]+))?@(?P<digest>sha256:[0-9a-f]{64})$")
+REVISION = re.compile(r"^\s*revision:\s*(?:&[A-Za-z0-9_-]+\s+)?\"?([^\"\s]+)\"?\s*$")
+ENV_REFERENCE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)")
+APP_ID = re.compile(r"[0-9a-f]{40}")
+WORKLOAD_KEYS = {"schema", "workload", "models", "os_image", "app_compose", "apps"}
+WORKLOAD_OPTIONAL_KEYS = {"pre_launch_script"}
+APP_KEYS = {"app_id", "kms", "domains"}
+APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose"}
+# app-compose fields the renderer sets: never written in workload.json.
+RENDERER_FIELDS = ("docker_compose_file", "pre_launch_script", "key_provider", "key_provider_id")
+
+
+class RenderError(Exception):
+    pass
+
+
+def sha256(data):
+    return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
+
+
+def deterministic_json(value):
+    """The bytes dstack's get_compose_hash hashes: sorted keys, compact, UTF-8."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+def before_0_6(os_image_name):
+    """Whether `dstack-0.5.15`, `dstack-nvidia-0.5.4` and the like name an OS image below 0.6.0."""
+    match = re.search(r"-(\d+)\.(\d+)\.(\d+)", os_image_name)
+    if not match:
+        raise RenderError(f"os_image.name {os_image_name!r} holds no x.y.z version")
+    return tuple(int(part) for part in match.groups()) < (0, 6, 0)
+
+
+def cloud_app_compose(fields, legacy=False):
+    """Phala Cloud's AppComposeV2.dump_string: the bytes it hashes.
+
+    `legacy` is the form for an OS image below 0.6.0: the integer manifest_version 2 and no empty init_script.
+    Phala Cloud's public test vectors cover only the current form. The legacy one reproduced the compose hash
+    of a running dstack-0.5.15 CVM when it was written (2026-12-03), from that CVM's own app-compose.
+    """
+    unknown = set(fields) - set(CLOUD_DEFAULTS) - {"name"}
+    if unknown or "name" not in fields:
+        raise RenderError(f"not an app compose: unknown fields {sorted(unknown)}, or no name")
+    dump = dict(CLOUD_DEFAULTS, **fields)
+    if dump["runner"] == "bash":
+        del dump["docker_compose_file"]
+    elif dump["runner"] == "docker-compose":
+        del dump["bash_script"]
+    for name in CLOUD_OMITTED_IF_EMPTY:
+        if not dump[name]:
+            del dump[name]
+    for name in CLOUD_OMITTED_IF_NONE:
+        if dump[name] is None:
+            del dump[name]
+    scripts = dump["init_script"]
+    dump["init_script"] = [scripts] if scripts and isinstance(scripts, str) else list(scripts or [])
+    dump["manifest_version"] = 2 if legacy else "3"
+    if legacy and not dump["init_script"]:
+        del dump["init_script"]
+    return deterministic_json(dump)
+
+
+def compose_hash(app_compose_bytes):
+    """Recompute from an app-compose.json. Its bytes are already Cloud's dump, so this also equals `sha256sum`."""
+    fields = json.loads(app_compose_bytes)
+    return sha256(cloud_app_compose(fields, legacy=fields.get("manifest_version") == 2))
+
+
+def config_names(compose):
+    """The names under a top-level `configs:`."""
+    lines = compose.split("\n")
+    if "configs:" not in lines:
+        return []
+    names = []
+    for line in lines[lines.index("configs:") + 1:]:
+        if line and not line.startswith(" "):
+            break
+        found = re.fullmatch(r"  ([A-Za-z0-9_.-]+):", line)
+        if found:
+            names.append(found.group(1))
+    return names
+
+
+def config_content(compose, name):
+    """`configs: NAME: content: |` as Docker Compose reads the literal block: the lines, one trailing newline."""
+    lines = compose.split("\n")
+    try:
+        start = lines.index("configs:")
+        entry = lines.index(f"  {name}:", start)
+    except ValueError:
+        raise RenderError(f"no config {name!r} under a top-level `configs:`") from None
+    if entry + 1 >= len(lines) or lines[entry + 1] != "    content: |":
+        raise RenderError(f"config {name!r} must start with `content: |`")
+    body = []
+    for line in lines[entry + 2:]:
+        if line.startswith("      "):
+            body.append(line[6:])
+        elif not line.strip():
+            body.append("")
+        else:
+            break
+    while body and not body[-1]:
+        body.pop()
+    if not body:
+        raise RenderError(f"config {name!r} is empty")
+    return "\n".join(body) + "\n"
+
+
+def label(app):
+    """How messages name an app: its KMS and app ID."""
+    return f"{app['kms']}:{app['app_id']}"
+
+
+def render_compose(template, app):
+    """The app's Docker Compose text. Fails on a placeholder it does not know or cannot fill."""
+    def plain(match):
+        kind, argument = match.groups()
+        if kind == "CONFIG_SHA256":
+            return match.group(0)
+        if argument:
+            raise RenderError(f"{match.group(0)} takes no argument")
+        if kind == "DOMAIN":
+            domains = app.get("domains") or []
+            if len(domains) != 1:
+                raise RenderError(f"@DOMAIN@ needs exactly one domain; {label(app)} has {len(domains)}")
+            return domains[0]
+        value = app.get("gateway_domain")
+        if not value:
+            raise RenderError(f"{match.group(0)} needs the app's gateway_domain, which {label(app)} does not have")
+        return value
+
+    compose = PLACEHOLDER.sub(plain, template)
+    for name in config_names(compose):
+        # Docker Compose does not recreate a container when only a config's content changes, and a CVM's containers
+        # outlive its restarts: without a label that changes with the content, an update keeps the old config.
+        if f"@CONFIG_SHA256({name})@" not in compose:
+            raise RenderError(f"config {name!r} is not in a label: give each service that mounts it "
+                              f"`labels: {{config-sha256-{name}: \"@CONFIG_SHA256({name})@\"}}`")
+
+    def derived(match):
+        if not match.group(2):
+            raise RenderError("@CONFIG_SHA256(NAME)@ needs the config's name")
+        return sha256(config_content(compose, match.group(2)))
+
+    compose = PLACEHOLDER.sub(derived, compose)
+    left = sorted({line.strip() for line in compose.split("\n") if re.search(r"@[A-Z][A-Z0-9_]*(\([^)]*\))?@", line)})
+    if left:
+        raise RenderError(f"unknown placeholder in: {left[:3]}")
+    return compose
+
+
+def load_workload(name, root=ROOT):
+    directory = Path(root) / "workloads" / name
+    try:
+        workload = json.loads((directory / "workload.json").read_text())
+        template = (directory / "docker-compose.template.yaml").read_text()
+    except FileNotFoundError as error:
+        raise RenderError(f"{error.filename}: not found") from None
+    if workload.get("workload") != name:
+        raise RenderError(f"workload.json names {workload.get('workload')!r}, the directory is {name!r}")
+    check_workload(workload)
+    script = workload.get("pre_launch_script")
+    text = None
+    if script:
+        text = (Path(root) / script["file"]).read_text()
+        if sha256(text) != script["sha256"]:
+            raise RenderError(f"{script['file']} is not the script workload.json pins ({script['sha256'][:12]}…)")
+    return workload, template, text
+
+
+def check_workload(workload):
+    """Refuse a workload.json that is not workload/v1: unknown or missing keys, and apps that are not distinct."""
+    if workload.get("schema") != WORKLOAD_SCHEMA:
+        raise RenderError(f"workload.json schema must be {WORKLOAD_SCHEMA!r}, not {workload.get('schema')!r}")
+    keys = set(workload)
+    if not WORKLOAD_KEYS <= keys or keys - WORKLOAD_KEYS - WORKLOAD_OPTIONAL_KEYS:
+        raise RenderError(f"workload.json keys must be {sorted(WORKLOAD_KEYS)}, optionally "
+                          f"{sorted(WORKLOAD_OPTIONAL_KEYS)}; it has {sorted(keys)}")
+    if not isinstance(workload["app_compose"], dict):
+        raise RenderError("app_compose must be an object")
+    apps = workload["apps"]
+    if not isinstance(apps, list) or not apps:
+        raise RenderError("apps must be a non-empty list")
+    seen = set()
+    for app in apps:
+        keys = set(app) if isinstance(app, dict) else set()
+        if not APP_KEYS <= keys or keys - APP_KEYS - APP_OPTIONAL_KEYS:
+            raise RenderError(f"each app's keys must be {sorted(APP_KEYS)}, optionally {sorted(APP_OPTIONAL_KEYS)}; "
+                              f"one has {sorted(keys)}")
+        if not isinstance(app["app_id"], str) or not APP_ID.fullmatch(app["app_id"]):
+            raise RenderError(f"app_id {app['app_id']!r} must be 40 lowercase hex characters, without 0x")
+        if app["kms"] not in KMS:
+            raise RenderError(f"{app['app_id']}: kms must be one of {sorted(KMS)}, not {app['kms']!r}")
+        domains = app["domains"]
+        if not isinstance(domains, list) or not domains or not all(isinstance(d, str) and d for d in domains):
+            raise RenderError(f"{label(app)}: domains must be a non-empty list of names")
+        if not isinstance(app.get("app_compose", {}), dict):
+            raise RenderError(f"{label(app)}: app_compose must be an object")
+        # Release files are named by app ID alone, so it is distinct within the workload, whatever the KMS.
+        if app["app_id"] in seen:
+            raise RenderError(f"app {app['app_id']} is listed twice")
+        seen.add(app["app_id"])
+
+
+def merged_app_compose(workload, app):
+    """The app's app-compose fields as written: the workload's, with the app's own replacing single fields."""
+    fields = dict(workload["app_compose"], **app.get("app_compose", {}))
+    for where, written in (("app_compose", workload["app_compose"]), (f"{label(app)} app_compose", app.get("app_compose", {}))):
+        for reserved in RENDERER_FIELDS:
+            if reserved in written:
+                raise RenderError(f"{where}.{reserved} is set by the renderer, not in workload.json")
+    return fields
+
+
+def app_compose_fields(workload, app, compose, pre_launch_script):
+    fields = merged_app_compose(workload, app)
+    kms = KMS[app["kms"]]
+    fields.update(docker_compose_file=compose)
+    if kms["on_chain"]:
+        # The KMS releases keys only to a compose hash its app contract allows, and a pre-launch script runs before
+        # anything is measured from host-supplied input, so an on-chain CVM runs without one.
+        fields.update(key_provider="kms", key_provider_id=kms["root_ca_public_key"])
+    else:
+        fields.update(pre_launch_script=pre_launch_script)
+    return fields
+
+
+def render(name, root=ROOT):
+    """[(app, compose text, app-compose bytes, compose hash)] for every app of the workload."""
+    workload, template, pre_launch_script = load_workload(name, root)
+    out = []
+    for app in workload["apps"]:
+        compose = render_compose(template, app)
+        app_compose = cloud_app_compose(app_compose_fields(workload, app, compose, pre_launch_script),
+                                        legacy=before_0_6(workload["os_image"]["name"]))
+        out.append((app, compose, app_compose, sha256(app_compose)))
+    return workload, out
+
+
+def images(compose):
+    """{service image value: resolved reference} for every `image:` line; aliases resolved from their anchors."""
+    anchors = {}
+    for line in compose.split("\n"):
+        match = ANCHOR.search(line)
+        if match and not line.lstrip().startswith("#"):
+            anchors[match.group(1)] = match.group(2).strip("\"'")
+    found = []
+    for line in compose.split("\n"):
+        match = IMAGE.match(line)
+        if not match:
+            continue
+        value = match.group(1).strip("\"'")
+        if value.startswith("*"):
+            if value[1:] not in anchors:
+                raise RenderError(f"image alias {value} has no anchor")
+            value = anchors[value[1:]]
+        if value not in found:
+            found.append(value)
+    return found
+
+
+def normalized_repository(repository):
+    """Docker Hub's short names in full, so one allowlist entry covers `haproxy` and `docker.io/library/haproxy`."""
+    first = repository.split("/", 1)[0]
+    if "." in first or ":" in first or first == "localhost":
+        return repository
+    return "docker.io/" + (repository if "/" in repository else "library/" + repository)
+
+
+def revisions(compose):
+    return [match.group(1) for line in compose.split("\n") if (match := REVISION.match(line))]
+
+
+def problems(workload, rendered, policy):
+    """What the static policy refuses, as sentences. Empty when the workload passes."""
+    found = []
+    allowed_repositories = set(policy["images"])
+    for app, compose, _, _ in rendered:
+        name = label(app)
+        fields = merged_app_compose(workload, app)
+        for key, want in policy["required_app_compose"].items():
+            if fields.get(key, CLOUD_DEFAULTS.get(key)) != want:
+                found.append(f"{name}: app_compose.{key} must be {json.dumps(want)}")
+        allowed = list(fields.get("allowed_envs", []))
+        kms = KMS[app["kms"]]
+        if kms["on_chain"]:
+            if not kms["app_owner"]:
+                found.append(f"{name}: kms {app['kms']} has no app_owner in tools/kms.json to approve its compose hashes")
+            # Without a pre-launch script nothing outside the sealed env sets a variable, so a variable the compose
+            # reads but cannot be given is a default that only looks configurable.
+            stray = sorted(set(ENV_REFERENCE.findall(compose)) - set(allowed))
+            if stray:
+                found.append(f"{name}: the compose reads {', '.join(stray)}, which an on-chain app's env cannot hold")
+        references = images(compose)
+        if not references:
+            found.append(f"{name}: no image found")
+        for reference in references:
+            match = IMAGE_REFERENCE.match(reference)
+            if not match:
+                found.append(f"{name}: image {reference} is not pinned by sha256 digest")
+            elif normalized_repository(match["repository"]) not in allowed_repositories:
+                found.append(f"{name}: image repository {normalized_repository(match['repository'])} is not allowed")
+        pins = revisions(compose)
+        if not pins:
+            found.append(f"{name}: no model revision is pinned")
+        for revision in pins:
+            if not re.fullmatch(r"[0-9a-f]{40}", revision):
+                found.append(f"{name}: model revision {revision!r} is not a 40-hex commit")
+        referenced = set(ENV_REFERENCE.findall(compose))
+        # The order is part of the measured document: it is the order of the app's sealed environment, which an
+        # update that keeps that environment cannot change.
+        if len(allowed) != len(set(allowed)):
+            found.append(f"{name}: allowed_envs must be distinct")
+        for env in allowed:
+            if env in policy["forbidden_envs"]:
+                found.append(f"{name}: allowed_envs must not hold {env}")
+            elif env not in referenced:
+                found.append(f"{name}: allowed_envs holds {env}, which the compose never reads")
+        for domain in app["domains"]:
+            if domain not in compose:
+                found.append(f"{name}: domain {domain} does not appear in its compose")
+    return found
+
+
+def measurements(name, release, commit, root=ROOT):
+    workload, rendered = render(name, root)
+    first = rendered[0][1]
+    for app, compose, _, _ in rendered[1:]:
+        if images(compose) != images(first) or revisions(compose) != revisions(first):
+            raise RenderError(f"{label(app)} does not use the images and model revisions of {label(rendered[0][0])}")
+    listed = []
+    for reference in images(first):
+        match = IMAGE_REFERENCE.match(reference)
+        if not match:
+            raise RenderError(f"image {reference} is not pinned by sha256 digest")
+        listed.append({"repository": normalized_repository(match["repository"]), "tag": match["tag"],
+                       "digest": match["digest"], "provenance": None})
+    return {
+        "schema": MEASUREMENTS_SCHEMA,
+        "workload": workload["workload"],
+        "release": release,
+        "source_commit": commit,
+        "models": workload["models"],
+        "os": workload["os_image"],
+        "pre_launch_script_sha256": (workload.get("pre_launch_script") or {}).get("sha256"),
+        "images": listed,
+        "model_revisions": revisions(first),
+        "apps": [{"app_id": app["app_id"], "domains": app["domains"],
+                  "allowed_envs": list(merged_app_compose(workload, app).get("allowed_envs", [])),
+                  "kms": kms_record(app["kms"]), "compose_hash": digest}
+                 for app, _, _, digest in rendered],
+    }
+
+
+def kms_record(name):
+    """What a release states about an app's KMS: its name, and for an on-chain one the chain, the KMS contract, the
+    block the KMS reads allowed hashes at, and the app owner."""
+    kms = KMS[name]
+    if not kms["on_chain"]:
+        return {"name": name, "on_chain": False}
+    return {"name": name, "on_chain": True, "chain_id": kms["chain_id"], "kms_contract": kms["kms_contract"],
+            "block_tag": kms["block_tag"], "app_owner": kms["app_owner"]}
+
+
+def release_notes(measured):
+    lines = [f"Workload `{measured['workload']}` at commit `{measured['source_commit']}`, serving "
+             + ", ".join(f"`{model}`" for model in measured["models"]) + ".", ""]
+    lines += ["| App ID | Domain | KMS | Compose hash |", "| --- | --- | --- | --- |"]
+    lines += [f"| `{app['app_id']}` | {', '.join(app['domains'])} | {app['kms']['name']} | `{app['compose_hash']}` |"
+              for app in measured["apps"]]
+    lines += ["", f"OS image: {measured['os']['name']} (`{measured['os']['os_image_hash']}`)", "",
+              "| Image | Tag | Digest | Built by |", "| --- | --- | --- | --- |"]
+    for image in measured["images"]:
+        built = image.get("provenance")
+        source = f"{built['repository']} at `{built['ref']}`, attested" if built else "digest pinned only"
+        lines.append(f"| {image['repository']} | {image['tag']} | `{image['digest']}` | {source} |")
+    lines += ["", "Model revisions: " + ", ".join(f"`{revision}`" for revision in measured["model_revisions"]), ""]
+    owners = sorted({(app["kms"]["name"], app["kms"]["app_owner"]) for app in measured["apps"] if app["kms"]["on_chain"]})
+    if owners:
+        lines += ["On an on-chain KMS an app's CVM boots with a compose hash only after the app owner allows it on the "
+                  "app contract (the app ID): " + ", ".join(f"{name} by `{owner}`" for name, owner in owners) + ".", ""]
+    lines += [
+              "Each `app-compose.<app_id>.json` asset is the exact document dstack hashes: its SHA-256 is the compose hash "
+              "above. `python3 tools/render.py hash " + measured["workload"] + "` at this tag gives the same values."]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    notes = commands.add_parser("notes")
+    notes.add_argument("measurements", type=Path)
+    for command in ("hash", "render", "check", "measurements"):
+        sub = commands.add_parser(command)
+        sub.add_argument("workload")
+        if command == "render":
+            sub.add_argument("--out", type=Path, default=Path("rendered"))
+        if command == "measurements":
+            sub.add_argument("--release", required=True)
+            sub.add_argument("--commit", required=True)
+            sub.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "notes":
+            sys.stdout.write(release_notes(json.loads(args.measurements.read_text())))
+            return 0
+        if args.command == "measurements":
+            if not re.fullmatch(re.escape(args.workload) + r"/\d{4}-\d{2}-\d{2}(-[1-9]\d*)?", args.release):
+                raise RenderError(f"--release must be {args.workload}/YYYY-MM-DD[-N]")
+            if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+                raise RenderError("--commit must be a 40-hex commit")
+            text = json.dumps(measurements(args.workload, args.release, args.commit), indent=2, ensure_ascii=False) + "\n"
+            if args.out:
+                args.out.write_text(text)
+            else:
+                sys.stdout.write(text)
+            return 0
+        workload, rendered = render(args.workload)
+        if args.command == "hash":
+            for app, _, _, digest in rendered:
+                print(f"{app['app_id']}\t{digest}")
+        elif args.command == "render":
+            out = args.out / args.workload
+            out.mkdir(parents=True, exist_ok=True)
+            for app, compose, app_compose, digest in rendered:
+                (out / f"docker-compose.{app['app_id']}.yaml").write_text(compose)
+                (out / f"app-compose.{app['app_id']}.json").write_bytes(app_compose)
+                print(f"{app['app_id']}\t{digest}")
+        else:
+            policy = json.loads((ROOT / "tools" / "policy.json").read_text())
+            found = problems(workload, rendered, policy)
+            for problem in found:
+                print(problem, file=sys.stderr)
+            if found:
+                return 1
+            print(f"{args.workload}: {len(rendered)} apps pass")
+    except RenderError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

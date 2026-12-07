@@ -1,0 +1,59 @@
+{
+  "schema": "workload/v1",
+  "workload": "all-minilm-l6-v2",
+  "models": [
+    "sentence-transformers/all-minilm-l6-v2"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "app_compose": {
+    "name": "",
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "no_instance_id": false,
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true,
+    "allowed_envs": [
+      "CLOUDFLARE_API_TOKEN",
+      "CERTBOT_EMAIL",
+      "TOKEN"
+    ]
+  },
+  "apps": [
+    {
+      "app_id": "e468155eff99d9ca8bb585b1a250d308fa7df230",
+      "kms": "fast-eth",
+      "gateway_domain": "dstack-fast-use1.phala.network",
+      "domains": [
+        "all-minilm-l6-v2.use1-fast.phala.com"
+      ],
+      "app_compose": {
+        "port_policy": {
+          "ports": [
+            {
+              "port": 443,
+              "pp": false
+            },
+            {
+              "port": 8090,
+              "pp": false
+            }
+          ],
+          "restrict_mode": true
+        }
+      }
+    }
+  ]
+}

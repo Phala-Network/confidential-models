@@ -1,0 +1,164 @@
+# sentence-transformers/all-MiniLM-L6-v2 embeddings on a CPU CVM, served by Text Embeddings Inference.
+# dstack-ingress terminates TLS for the domain inside the CVM. vllm-proxy binds that certificate's public key
+# (TLS_CERT_PATH) into the attestation report. HAProxy requires the bearer token on every path except GET /health,
+# sends /v1/attestation/report to vllm-proxy and everything else to the embedding server.
+
+x-domain: &domain @DOMAIN@
+x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
+
+x-tei-image: &tei-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+x-proxy-image: &proxy-image ghcr.io/dstack-tee/vllm-proxy:v0.2.22@sha256:01770dcca4e6bee5c386bfe875ded111a81e38052298977e783710978f116b39
+x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
+x-haproxy-image: &haproxy-image haproxy:3.4.9-alpine@sha256:ffa84b4c5b27c1d120340a90d2c1f4aa67c0fe4751903863d7253ef6249d4947
+
+x-model:
+  repository: &model-repository sentence-transformers/all-MiniLM-L6-v2
+  revision: &model-revision "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
+
+services:
+  dstack-ingress:
+    image: *ingress-image
+    container_name: dstack-ingress
+    restart: unless-stopped
+    environment:
+      EVIDENCE_SERVER: "false"
+      DNS_PROVIDER: cloudflare
+      DOMAIN: *domain
+      TARGET_ENDPOINT: http://haproxy:80
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      GATEWAY_DOMAIN: gateway.@GATEWAY_DOMAIN@
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      SET_CAA: "false"
+      CLIENT_MAX_BODY_SIZE: 50m
+      PROXY_READ_TIMEOUT: 600s
+      PROXY_SEND_TIMEOUT: 600s
+      PROXY_CONNECT_TIMEOUT: 60s
+    ports:
+      - "443:443"
+    volumes:
+      - /var/run/tappd.sock:/var/run/tappd.sock
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - cert-data:/etc/letsencrypt
+      - evidences:/evidences
+    logging: *logging
+
+  tei-embedding:
+    image: *tei-image
+    container_name: all-minilm-l6-v2
+    restart: unless-stopped
+    command: [--model-id, *model-repository, --revision, *model-revision, --port, "8080"]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface:/data
+    logging: *logging
+
+  vllm-proxy:
+    image: *proxy-image
+    container_name: vllm-proxy
+    restart: always
+    privileged: true
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      MODEL_NAME: sentence-transformers/all-minilm-l6-v2
+      CPU_ONLY: "1"
+      TLS_CERT_PATH: *cert-path
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - evidences:/evidences:ro
+    logging: *logging
+
+  haproxy:
+    image: *haproxy-image
+    container_name: haproxy
+    restart: always
+    depends_on:
+      - tei-embedding
+      - vllm-proxy
+    command: sh -c "crond && haproxy -W -f /usr/local/etc/haproxy/haproxy.cfg"
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+    # Docker Compose recreates the container only when the service changes, not when a config's content does.
+    labels:
+      config-sha256-haproxy-config: "@CONFIG_SHA256(haproxy-config)@"
+      config-sha256-haproxy-logrotate: "@CONFIG_SHA256(haproxy-logrotate)@"
+    configs:
+      - source: haproxy-config
+        target: /usr/local/etc/haproxy/haproxy.cfg
+      - source: haproxy-logrotate
+        target: /etc/periodic/daily/haproxy-logrotate
+        mode: 755
+    healthcheck:
+      test: [CMD, haproxy, -c, -f, /usr/local/etc/haproxy/haproxy.cfg]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+    logging: *logging
+
+volumes:
+  cert-data: {}
+  evidences: {}
+
+configs:
+  haproxy-config:
+    content: |
+      global
+          log stdout local0
+          maxconn 4096
+          log-tag haproxy-all-minilm-l6-v2
+
+      defaults
+          log     global
+          mode    http
+          option  dontlognull
+          option  http-server-close
+          option  forwardfor except 127.0.0.0/8
+          option  redispatch
+          retries 3
+          timeout queue 600s
+          timeout connect 60s
+          timeout client  600s
+          timeout server  600s
+          timeout http-request 600s
+          timeout http-keep-alive 2s
+          maxconn 3000
+          log-format "%ci:%cp [%t] %ft %b/%s %Tq/%Tw/%Tc/%Tr/%Ta %ST %B %CC %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq"
+
+      frontend http_frontend
+          bind *:80
+          mode http
+          acl is_authorized hdr(Authorization) -m str "Bearer ${TOKEN}"
+          acl is_attestation path_beg /v1/attestation/report
+          # Liveness only: GET /health, exactly, answers without the token so that deploy and monitoring
+          # tools need no copy of it. Every other path, inference included, still needs the token.
+          acl is_health path /health
+          acl is_get method GET
+          http-request deny deny_status 401 unless is_authorized || is_health is_get
+          use_backend vllm_proxy_backend if is_attestation
+          default_backend embedding_backend
+
+      backend embedding_backend
+          mode http
+          option http-keep-alive
+          http-reuse safe
+          balance leastconn
+          server embedding tei-embedding:8080
+
+      backend vllm_proxy_backend
+          mode http
+          option http-keep-alive
+          http-reuse safe
+          balance leastconn
+          server vllm_proxy vllm-proxy:8000
+  haproxy-logrotate:
+    content: |
+      #!/bin/sh
+      find /var/log -name 'haproxy*.log' -mtime +7 -delete 2>/dev/null
+      if [ -f /var/run/haproxy.pid ]; then
+        kill -USR1 $(cat /var/run/haproxy.pid) 2>/dev/null || true
+      fi

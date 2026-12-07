@@ -1,0 +1,13 @@
+{
+  "schema": "accepted-releases/v1",
+  "sequence": 1,
+  "workloads": {
+    "all-minilm-l6-v2": {
+      "models": [
+        "sentence-transformers/all-minilm-l6-v2"
+      ],
+      "enforce": false,
+      "releases": []
+    }
+  }
+}

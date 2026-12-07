@@ -1,0 +1,18 @@
+{
+  "source": "Safe Transaction Service, Base, the model Safe's transaction at nonce 5: addComposeHash on app 0xD6e3d9be\u2026",
+  "transaction": {
+    "safe": "0x313A3302e4E86FFAB35c5fe86a243D89035F9d1f",
+    "to": "0xD6e3d9bea9a189E3403a65C187637b1f8f2c5A68",
+    "value": "0",
+    "data": "0xdfc77223a16ec61524fb0d2b7d97137d6210f9861d6ef41910b55a9fce743ead798c2c30",
+    "operation": 0,
+    "safeTxGas": 0,
+    "baseGas": 0,
+    "gasPrice": "0",
+    "gasToken": "0x0000000000000000000000000000000000000000",
+    "refundReceiver": "0x0000000000000000000000000000000000000000",
+    "nonce": 5,
+    "safeTxHash": "0xe83ca36a55318e9dba6190a09a424eff98490a9187f382b2f61d57553995b425",
+    "isExecuted": true
+  }
+}

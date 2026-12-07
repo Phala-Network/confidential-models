@@ -1,0 +1,151 @@
+# confidential-models
+
+The deployment configuration of the models Phala serves from confidential VMs (dstack CVMs on Intel TDX with
+NVIDIA confidential GPUs), kept so that anyone can check a running CVM against it.
+
+Each CVM runs one Docker Compose file. dstack measures that file, together with a few settings, into the TDX
+quote as the **compose hash**. This repository holds the source of those files and a renderer that reproduces
+every compose hash from a checkout.
+
+| Path | Contents |
+| --- | --- |
+| `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
+| `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the apps. |
+| `accepted-releases.json` | The releases that are accepted now, per workload, with the compose hash of each app. |
+| `models.json` | Model ID to workload. |
+| `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
+| `tools/render.py` | Renders each app's compose and app-compose, and computes the compose hash. |
+| `tools/provenance.py` | Verifies the build attestations of the images that have one. |
+| `tools/policy.json` | What the checks allow: image repositories and the provenance each must carry, environment variable names, required settings. |
+| `tools/cosign.py` | The check a Safe owner runs before co-signing a compose hash proposal. |
+| `tools/kms.json` | The key management services an app can name: Phala's off-chain KMS, and the on-chain ones with their chain, KMS contract and the owner that approves compose hashes. |
+
+A **workload** is one compose template. It can serve several models and run as several **apps**. An app is a
+dstack app: it is named by its KMS and its app ID (40 lowercase hex characters), and its CVMs run one compose with
+one compose hash. In `workload.json`:
+
+- `app_compose` holds the app-compose fields every app shares, under the names dstack gives them;
+- `apps` lists the apps, each with `app_id`, `kms`, `domains` and, if its template needs it, `gateway_domain`. An
+  app's own `app_compose` replaces single fields of the shared one, such as `port_policy`;
+- the renderer sets `docker_compose_file`, `pre_launch_script`, `key_provider` and `key_provider_id`; workload.json
+  never holds them, and unknown keys are refused.
+
+The template's placeholders are `@DOMAIN@` (the app's one domain), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`.
+The apps of a workload differ only in their KMS and these values, so each has its own compose hash.
+
+## Key management
+
+Each app in `workload.json` names its KMS (`kms`), one of `tools/kms.json`. The KMS gives the app's CVMs their keys,
+and with them their disk encryption and TLS key, only if the compose hash is acceptable to it:
+
+- **On-chain KMS** (`base`, `eth`, `fast-eth`). The app ID is a `DstackApp` contract on that chain. The KMS
+  releases keys only for a compose hash the contract allows, and only the contract's owner can allow one. The
+  owner is the `app_owner` in `tools/kms.json`, a multisig Safe. Anyone can read the allowed hashes and the owner
+  from the chain. The KMS reads the chain at the block tag listed (`finalized`, or `latest` for `fast-eth`). The
+  rendered app-compose names the KMS (`key_provider`, `key_provider_id`), and the app runs no pre-launch script.
+- **Phala KMS** (`phala`), off-chain. It gives keys to any CVM of the app; which compose runs is up to whoever
+  deploys it. These apps run the workload's pinned pre-launch script. Apps are moving from it to an on-chain KMS.
+
+Changing an app's KMS is a new app with a new app ID. During a move a workload lists the old app and the new one,
+and a release covers both.
+
+### Co-signing a compose hash
+
+The app owner is a 2-of-3 Safe. For each app on an on-chain KMS, the deploy repository's CI keeps the allowed
+hashes equal to that app's hashes in `accepted-releases.json`: it proposes adding a hash the list holds and
+removing one it no longer holds, and signs first. App contracts keep hashes per app epoch (dstack's
+`IAppEpochManagement`): an addition is at the current epoch, a removal covers every epoch up to it. A second owner checks the proposal with
+a clean checkout of `main` and signs in Safe{Wallet} only if the check passes and Safe{Wallet} shows the same
+transaction hash:
+
+```sh
+python3 tools/cosign.py base <safe transaction hash>
+```
+
+`tools/cosign.py` verifies the signature of `accepted-releases.json` and that it is the list `main` publishes now,
+finds the app whose contract the transaction calls, and checks that the call adds a hash the list holds for that
+app on that KMS, or removes one it does not; that it is a plain call with no value or gas refund; that the contract belongs to
+the Safe; that it changes the allowed set; and that the Safe contract computes the same transaction hash. It needs
+the GitHub CLI and Python 3.9, and holds no key.
+
+## Reproduce a compose hash
+
+Python 3.9 or later, no packages:
+
+```sh
+python3 tools/render.py hash all-minilm-l6-v2
+python3 tools/render.py render all-minilm-l6-v2 --out rendered   # the files themselves
+```
+
+`rendered/<workload>/app-compose.<app_id>.json` is the exact document dstack hashes; `sha256sum` of it is the
+compose hash.
+
+## Releases
+
+A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
+
+- `measurements.json` (`workload-measurements/v1`): every app's compose hash, the image digests, the model
+  revisions, the OS image and each app's KMS;
+- `app-compose.<app_id>.json` and `docker-compose.<app_id>.yaml` for each app.
+
+`release.yml` is started by hand on `main`; it tags the commit and starts `release-publish.yml` on the tag, which
+renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
+release deploys nothing.
+
+A signature shows that a release was published. Whether it still stands is in `accepted-releases.json`: adding a
+release accepts it, removing one revokes it. The file (`accepted-releases/v1`) carries each accepted release's apps
+as `{kms, app_id, compose_hash}`, sorted by KMS and app ID, which must be the ones the tagged source renders, and a `sequence` that goes up by one on every change so an older list cannot be
+passed off as current. `enforce` says, per workload, whether a gateway may refuse a CVM that runs anything else; it
+is turned on once every app of the workload runs an accepted release. The file is signed on `main` by
+`accepted-releases.yml`.
+
+To accept a release, add the output of `python3 tools/accepted.py hashes <tag>` under its workload and raise
+`sequence` by one. Accept the new release first, deploy it, and only then remove the one it replaces: a CVM that
+still runs a revoked release is refused where `enforce` is on.
+
+```sh
+gh attestation verify measurements.json -R Phala-Network/confidential-models \
+  --cert-identity-regex '^https://github.com/Phala-Network/confidential-models/\.github/workflows/release-publish\.yml@refs/tags/all-minilm-l6-v2/' \
+  --deny-self-hosted-runners
+```
+
+## Check a running CVM
+
+The gateway at `inference.phala.com` verifies each CVM's TDX quote before it forwards a request and publishes what it
+verified. After verifying the gateway's own attestation (`/v1/aci/attestation`), read
+
+```sh
+curl -s https://inference.phala.com/v1/aci/sessions
+```
+
+and compare the `compose_hash` of a session whose `endpoint` is one of the workload's domains with the hash this
+repository renders for that app.
+
+## What the checks enforce
+
+`python3 tools/render.py check <workload>` and the tests in `tools/test_render.py` run on every pull request:
+
+- every image is pinned by `sha256` digest and comes from a repository in `tools/policy.json`;
+- every image we or dstack build carries a verified build attestation from the repository (matched by name and by number) and workflow that
+  `tools/policy.json` names, made on a GitHub-hosted runner at a tag; other third-party images are digest pins only;
+- every model revision is a full 40-hex commit;
+- an app's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
+- secure time is on, logs are not public, attestation data is public, and a pre-launch script, if a workload uses
+  one, is pinned by hash;
+- an app on an on-chain KMS has an `app_owner` to approve its hashes, runs no pre-launch script, and its compose
+  reads no variable outside its `allowed_envs`;
+- the app-compose bytes match Phala Cloud's own test vectors, and every app renders to the hash recorded in
+  `tools/testdata/expected_compose_hashes.json`, so a hash never changes without the new value being written down.
+
+A pull request's summary lists the compose hash of every app before and after the change.
+
+## Limits
+
+- Sealed environment variables are not measured. Only their names are (`allowed_envs`).
+- Model weights are pinned by Hugging Face revision in the measured compose; they are not hash-verified by the
+  platform. Where a workload verifies file hashes itself, the hashes are in its compose.
+- Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's
+  `measurements.json` records, per image, the repository, workflow, ref and commit of a verified build
+  attestation, or `null`. Today only `dstack-ingress` has one; the images Phala builds (`sglang`,
+  `phala-inference-guard`, `cvm-log-collector`) are pushed by hand and carry none yet, and `haproxy` and `alloy`
+  are upstream images whose own attestations are not checked here.
