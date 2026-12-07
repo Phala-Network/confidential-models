@@ -64,7 +64,8 @@ python3 tools/cosign.py base <safe transaction hash>
 
 `tools/cosign.py` verifies the signature of `accepted-releases.json` and that it is the list `main` publishes now,
 finds the app whose contract the transaction calls, and checks that the call adds a hash the list holds for that
-app on that KMS, or removes one it does not; that it is a plain call with no value or gas refund; that the contract belongs to
+app on that KMS, or removes one it does not. An app no workload lists any more (its CVMs are gone) can only have
+hashes removed; that it is a plain call with no value or gas refund; that the contract belongs to
 the Safe; that it changes the allowed set; and that the Safe contract computes the same transaction hash. It needs
 the GitHub CLI and Python 3.9, and holds no key.
 

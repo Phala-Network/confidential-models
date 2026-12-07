@@ -105,11 +105,26 @@ class Judge(unittest.TestCase):
             with self.subTest(other):
                 self.assertTrue(any("is not app" in p for p in self.problems(pending(), accepted)))
 
+    def test_an_app_no_workload_lists_may_only_lose_hashes(self):
+        def unlisted(kms, app):
+            return None, APP_ID
+        add = pending()
+        found, _ = cosign.judge("base", add["safeTxHash"], add, ACCEPTED, chain(add), unlisted)
+        self.assertTrue(any("nothing may be added" in p for p in found))
+        remove = pending(cosign.encode("remove", OTHER, 0))
+        found, summary = cosign.judge("base", remove["safeTxHash"], remove, ACCEPTED, chain(remove, allowed=True), unlisted)
+        self.assertEqual(found, [])
+        self.assertIsNone(summary["workload"])
+        # A hash a release on the list still holds for it is not removed, listed or not.
+        held = pending(cosign.encode("remove", HASH, 0))
+        found, _ = cosign.judge("base", held["safeTxHash"], held, ACCEPTED, chain(held, allowed=True), unlisted)
+        self.assertTrue(any("still holds" in p for p in found))
+
     def test_find_app_reads_the_workloads(self):
         self.assertEqual(cosign.find_app("fast-eth", "0xE468155EFF99D9CA8BB585B1A250D308FA7DF230"),
                          ("all-minilm-l6-v2", "e468155eff99d9ca8bb585b1a250d308fa7df230"))
-        with self.assertRaises(cosign.CheckError):
-            cosign.find_app("eth", "0xe468155eff99d9ca8bb585b1a250d308fa7df230")
+        self.assertEqual(cosign.find_app("eth", "0xe468155eff99d9ca8bb585b1a250d308fa7df230"),
+                         (None, "e468155eff99d9ca8bb585b1a250d308fa7df230"))
 
     def test_a_remove_needs_the_hash_out_of_the_list_and_still_allowed(self):
         remove = cosign.encode("remove", HASH, 0)
