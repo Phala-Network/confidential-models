@@ -34,6 +34,7 @@ services:
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
       GATEWAY_DOMAIN: gateway.@GATEWAY_DOMAIN@
       CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      # No CAA record: the DNS zone holds a limited number of records, and the CNAME and TXT are enough.
       SET_CAA: "false"
       CLIENT_MAX_BODY_SIZE: 50m
       PROXY_READ_TIMEOUT: 600s
