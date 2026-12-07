@@ -255,9 +255,12 @@ class Workloads(unittest.TestCase):
                 self.assertEqual(got, expected)
 
     def test_models_json_matches_the_workloads(self):
+        # A model may be served by several workloads (one per GPU type, say): each model lists all of them.
         models = json.loads((ROOT / "models.json").read_text())["models"]
-        served = {model: name for name in self.names()
-                  for model in json.loads((ROOT / "workloads" / name / "workload.json").read_text())["models"]}
+        served = {}
+        for name in self.names():
+            for model in json.loads((ROOT / "workloads" / name / "workload.json").read_text())["models"]:
+                served.setdefault(model, []).append(name)
         self.assertEqual(models, served)
 
     def test_measurements(self):

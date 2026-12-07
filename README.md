@@ -12,7 +12,7 @@ every compose hash from a checkout.
 | `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
 | `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the apps. |
 | `accepted-releases.json` | The releases that are accepted now, per workload, with the compose hash of each app. |
-| `models.json` | Model ID to workload. |
+| `models.json` | Model ID to the workloads that serve it, sorted by name. A model can be served by several workloads, for example one per GPU type. |
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each app's compose and app-compose, and computes the compose hash. |
 | `tools/provenance.py` | Verifies the build attestations of the images that have one. |
