@@ -50,6 +50,7 @@ jobs:
           TOKEN: placeholder
           HF_TOKEN: placeholder
           CLOUDFLARE_API_TOKEN: placeholder
+          LOKI_WRITE_PASSWORD: placeholder
           CERTBOT_EMAIL: placeholder@example.com
           DSTACK_GATEWAY_DOMAIN: example.com
         run: |
