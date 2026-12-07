@@ -8,8 +8,8 @@ a second owner runs before adding their signature in Safe{Wallet}. It holds that
     is a plain call (no delegatecall, no value, no gas refund) from the KMS's Safe to the contract of an app that
     a workload lists on that KMS, the contract's owner is that Safe, and the contract keeps compose hashes per app
     epoch (dstack's IAppEpochManagement, which every app the KMS creates now has);
-    calls addComposeHashAtEpoch at the contract's current app epoch, with a hash that the app has in a release
-    accepted-releases.json holds, or removeComposeHashAtEpochs from epoch 0 to the current one, with a hash it holds
+    calls addComposeHashAtEpoch at the contract's current app epoch, for an app a workload lists, with a hash that
+    the app has in a release accepted-releases.json holds, or removeComposeHashAtEpochs from epoch 0 to the current one, with a hash it holds
     in none (the KMS lets a request choose any epoch up to the current one, so a removal covers them all);
     changes something: the hash is not allowed at the current epoch (add), or is allowed at some epoch (remove);
     has the Safe transaction hash this tool computes, which is also what the Safe contract computes and what
@@ -166,16 +166,17 @@ def get_transaction_hash_call(tx):
 
 
 def find_app(kms_name, app):
-    """(workload, app ID) of the app on `kms_name` whose contract is `app`, from this checkout's workloads."""
+    """(workload, app ID) of the app on `kms_name` whose contract is `app`, from this checkout's workloads; the
+    workload is None when no workload lists the app (one whose CVMs are gone and that was dropped)."""
     app_id = app.lower().removeprefix("0x")
     found = []
     for path in sorted((ROOT / "workloads").glob("*/workload.json")):
         workload = json.loads(path.read_text())
         found += [(workload["workload"], entry["app_id"]) for entry in workload["apps"]
                   if entry["kms"] == kms_name and entry["app_id"] == app_id]
-    if len(found) != 1:
+    if len(found) > 1:
         raise CheckError(f"{app} is the contract of {len(found)} apps on {kms_name} in workloads/, not one")
-    return found[0]
+    return found[0] if found else (None, app_id)
 
 
 def judge(kms_name, given_hash, tx, accepted, chain, locate=None):
@@ -220,10 +221,14 @@ def judge(kms_name, given_hash, tx, accepted, chain, locate=None):
         problems.append(f"the add is at app epoch {epochs[0]}, not the current {current}")
     if action == "remove" and epochs != (0, current):
         problems.append(f"the removal covers app epochs {epochs[0]} to {epochs[1]}, not 0 to the current {current}")
-    releases = accepted["workloads"].get(workload, {}).get("releases", [])
-    holding = [release["release"] for release in releases
+    # Every workload's releases: an app no workload lists may still be in a release the list holds.
+    holding = [release["release"] for entry in accepted["workloads"].values() for release in entry["releases"]
                if {"kms": kms_name, "app_id": app_id, "compose_hash": compose_hash} in release["apps"]]
-    if action == "add" and not holding:
+    if workload is None and action == "add":
+        # A removal only takes a permission away, so one for an app no workload lists is checked like any other.
+        # An addition gives one, and only to an app the public workloads name.
+        problems.append(f"no workload lists app {app_id} on {kms_name}, so nothing may be added to it")
+    elif action == "add" and not holding:
         problems.append(f"{compose_hash} is not app {app_id}'s hash on {kms_name} in any release of {workload} that "
                         f"accepted-releases.json (sequence {accepted['sequence']}) holds")
     if action == "remove" and holding:
