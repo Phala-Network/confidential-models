@@ -10,9 +10,9 @@
     ],
     "qwen4-35b-a3b-cohost": [
       {
-        "kms": "phala",
-        "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
-        "compose_hash": "d7da032cb24bbcb3ecd997e53e51fac9bbdce4c05580ef9a5a5a8f7d0a9b6195"
+        "kms": "fast-eth",
+        "app_id": "bb3828ddb275bc5f05802b9b5f9a881539f441c1",
+        "compose_hash": "a258a77bafdee697d37fcdf6ac7307e2e5cebc888c25753a607600d783406275"
       }
     ]
   }
