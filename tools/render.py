@@ -16,6 +16,7 @@ adds it. An app on the Phala KMS gets the workload's pinned pre-launch script, i
 the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
+    @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
     @WEIGHTS(NAME)@          /weights/<SHA-256 of the manifest>: the directory weight set NAME is published in
     @WEIGHTS_REPOSITORY(NAME)@, @WEIGHTS_REVISION(NAME)@   the set's Hugging Face repository and commit
@@ -84,8 +85,8 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|CONFIG_SHA256|WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)"
-                         r"(?:\(([A-Za-z0-9_.-]+)\))?@")
+PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
+                         r"WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)(?:\(([A-Za-z0-9_.-]+)\))?@")
 BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
 IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$")
@@ -102,7 +103,11 @@ MANIFEST_LINE = re.compile(r"([0-9a-f]{64})  (\S+)")
 WEIGHTS_HOST = "/var/volatile/dstack/persistent/weights"
 WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
-APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose"}
+APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose", "loki"}
+LOKI_FIELDS = {
+    "source_id": re.compile(r"[0-9a-f]{32}"),
+    "cvm_name": re.compile(r"[a-z0-9][a-z0-9-]{0,62}"),
+}
 # app-compose fields the renderer sets: never written in workload.json.
 RENDERER_FIELDS = ("docker_compose_file", "pre_launch_script", "key_provider", "key_provider_id")
 
@@ -272,6 +277,13 @@ def render_compose(template, app, weights=None, root=ROOT):
             if len(domains) != 1:
                 raise RenderError(f"@DOMAIN@ needs exactly one domain; {label(app)} has {len(domains)}")
             return domains[0]
+        if kind.startswith("LOKI_"):
+            field = kind.removeprefix("LOKI_").lower()
+            loki = app.get("loki")
+            value = loki.get(field) if isinstance(loki, dict) else None
+            if not isinstance(value, str) or not LOKI_FIELDS[field].fullmatch(value):
+                raise RenderError(f"@{kind}@ needs a valid {label(app)} loki.{field}")
+            return value
         value = app.get("gateway_domain")
         if not value:
             raise RenderError(f"{match.group(0)} needs the app's gateway_domain, which {label(app)} does not have")
@@ -357,6 +369,7 @@ def check_workload(workload):
     if not isinstance(apps, list) or not apps:
         raise RenderError("apps must be a non-empty list")
     seen = set()
+    log_sources = set()
     for app in apps:
         keys = set(app) if isinstance(app, dict) else set()
         if not APP_KEYS <= keys or keys - APP_KEYS - APP_OPTIONAL_KEYS:
@@ -371,6 +384,15 @@ def check_workload(workload):
             raise RenderError(f"{label(app)}: domains must be a non-empty list of names")
         if not isinstance(app.get("app_compose", {}), dict):
             raise RenderError(f"{label(app)}: app_compose must be an object")
+        if "loki" in app:
+            loki = app["loki"]
+            if (not isinstance(loki, dict) or loki.keys() != LOKI_FIELDS.keys()
+                    or any(not isinstance(loki[key], str) or not pattern.fullmatch(loki[key])
+                           for key, pattern in LOKI_FIELDS.items())):
+                raise RenderError(f"{label(app)}: loki needs a 32-lowercase-hex source_id and a CVM name")
+            if loki["source_id"] in log_sources:
+                raise RenderError(f"{label(app)}: loki.source_id is already used by another app")
+            log_sources.add(loki["source_id"])
         # Release files are named by app ID alone, so it is distinct within the workload, whatever the KMS.
         if app["app_id"] in seen:
             raise RenderError(f"app {app['app_id']} is listed twice")

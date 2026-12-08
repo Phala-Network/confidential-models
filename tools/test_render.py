@@ -100,6 +100,20 @@ class Placeholders(unittest.TestCase):
         two = dict(APP, domains=["a.example.com", "b.example.com"])
         render.render_compose(TEMPLATE.replace("@DOMAIN@", "a.example.com b.example.com"), two)
 
+    def test_loki_identity_changes_the_mounted_config(self):
+        template = TEMPLATE.replace('domain = "@DOMAIN@"',
+                                    'source = "@LOKI_SOURCE_ID@"\n      cvm = "@LOKI_CVM_NAME@"')
+        first = dict(APP, loki={"source_id": "a" * 32, "cvm_name": "demo-a"})
+        second = dict(ON_CHAIN, loki={"source_id": "b" * 32, "cvm_name": "demo-b"})
+        for app in (first, second):
+            compose = render.render_compose(template, app)
+            source_id, cvm_name = app["loki"]["source_id"], app["loki"]["cvm_name"]
+            config = f'source = "{source_id}"\ncvm = "{cvm_name}"\n\nend = true\n'
+            self.assertEqual(render.config_content(compose, "app-config"), config)
+            self.assertIn("config-sha256: " + hashlib.sha256(config.encode()).hexdigest(), compose)
+        with self.assertRaisesRegex(render.RenderError, "loki.source_id"):
+            render.render_compose(template, APP)
+
     def test_a_config_must_be_in_a_label(self):
         # Docker Compose keeps a container whose config content alone changed; the label makes the service change.
         unlabeled = TEMPLATE.replace("@CONFIG_SHA256(app-config)@", "none")
@@ -341,6 +355,11 @@ class WorkloadShape(unittest.TestCase):
                 self.refused(dict(WORKLOAD_V1, apps=[dict(APP, app_id=app_id)]), "40 lowercase hex")
         # File names carry the app ID alone, so the same ID on two KMSes is refused too.
         self.refused(dict(WORKLOAD_V1, apps=[APP, dict(APP, kms="base")]), "listed twice")
+
+    def test_two_apps_cannot_share_a_loki_source(self):
+        first = dict(APP, loki={"source_id": "a" * 32, "cvm_name": "demo-a"})
+        second = dict(ON_CHAIN, loki={"source_id": "a" * 32, "cvm_name": "demo-b"})
+        self.refused(dict(WORKLOAD_V1, apps=[first, second]), "already used by another app")
 
     def test_domains_are_a_non_empty_list(self):
         for domains in ([], "a.example.com", [""]):

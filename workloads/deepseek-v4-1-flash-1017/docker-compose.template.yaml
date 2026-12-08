@@ -600,11 +600,11 @@ configs:
         }
       }
       loki.write "cpu04" {
-        external_labels = {cvm_name = "deepseek-v4-1-flash-1017-usw16-fast-a", timezone = "UTC"}
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
         endpoint {
-          url = "https://grafana.phala.network/loki-onboard/push/9b76c825ea1b93747c6084cfd8470a44/loki/api/v1/push"
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
           basic_auth {
-            username = "9b76c825ea1b93747c6084cfd8470a44"
+            username = "@LOKI_SOURCE_ID@"
             password = sys.env("LOKI_WRITE_PASSWORD")
           }
           follow_redirects = false

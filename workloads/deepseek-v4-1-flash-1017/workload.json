@@ -55,7 +55,11 @@
       "domains": [
         "deepseek-v4-1-flash-1017-a.usw16-fast.phala.com"
       ],
-      "gateway_domain": "dstack-fast-usw16.phala.network"
+      "gateway_domain": "dstack-fast-usw16.phala.network",
+      "loki": {
+        "source_id": "9b76c825ea1b93747c6084cfd8470a44",
+        "cvm_name": "deepseek-v4-1-flash-1017-usw16-fast-a"
+      }
     }
   ]
 }
