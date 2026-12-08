@@ -367,10 +367,18 @@ services:
     entrypoint: [sh, /etc/weights/prepare.sh, m, "@WEIGHTS_REPOSITORY(m)@", "@WEIGHTS_REVISION(m)@", /etc/weights/m.sha256]
     volumes:
       - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-m
+        target: /etc/weights/m.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
   engine:
     image: *image
     labels:
       config-sha256-weights-m: "@CONFIG_SHA256(weights-m)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
     entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/m.sha256 @WEIGHTS(m)@ && exec engine "$$@"', engine]
     command: [--model, "@WEIGHTS(m)@"]
     environment:
@@ -380,6 +388,11 @@ services:
       - /var/volatile/dstack/persistent/.cache:/root/.cache
       - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
       - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+      - source: weights-m
+        target: /etc/weights/m.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
 configs:
   weights-m:
     content: |
@@ -454,13 +467,21 @@ class Weights(unittest.TestCase):
             "without /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro":
                 WEIGHTS_TEMPLATE.replace("      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro\n", ""),
             "must mount /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub and nothing else":
-                WEIGHTS_TEMPLATE.replace("      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub\n  engine:",
-                                         "      - /var/volatile/dstack/persistent/.cache:/cache\n  engine:"),
+                WEIGHTS_TEMPLATE.replace("      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub\n    configs:",
+                                         "      - /var/volatile/dstack/persistent/.cache:/cache\n    configs:"),
             "without `sh /etc/weights/check.sh": WEIGHTS_TEMPLATE.replace("sh /etc/weights/check.sh /etc/weights/m.sha256 @WEIGHTS(m)@ && ", ""),
             "in its entrypoint": WEIGHTS_TEMPLATE.replace("@WEIGHTS(m)@ && exec", "@WEIGHTS(m)@ --structure-only && exec"),
             "HF_HUB_OFFLINE": WEIGHTS_TEMPLATE.replace('      HF_HUB_OFFLINE: "1"\n', ""),
             "revision:": WEIGHTS_TEMPLATE.replace("services:", 'x-model:\n  revision: "' + "d" * 40 + '"\nservices:'),
             "no prepare-weights-m": WEIGHTS_TEMPLATE.replace("prepare-weights-m:", "fetch-m:"),
+            "engine must mount config weights-check at /etc/weights/check.sh":
+                WEIGHTS_TEMPLATE.replace("        target: /etc/weights/check.sh\nconfigs:", "        target: /tmp/check.sh\nconfigs:"),
+            "engine must carry the label config-sha256-weights-check":
+                WEIGHTS_TEMPLATE.replace('      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"\n    entrypoint: [sh, -ec', "    entrypoint: [sh, -ec"),
+            "prepare-weights-m must mount config weights-prepare at /etc/weights/prepare.sh":
+                WEIGHTS_TEMPLATE.replace("      - source: weights-prepare\n        target: /etc/weights/prepare.sh\n", ""),
+            "config weights-check is not tools/check-weights.sh":
+                WEIGHTS_TEMPLATE.replace("      @WEIGHTS_SCRIPT(check)@", "      echo ok"),
         }
         for expected, template in cases.items():
             with self.subTest(expected), tempfile.TemporaryDirectory() as tmp:
@@ -482,9 +503,10 @@ class Weights(unittest.TestCase):
                 (Path(out) / f"app-compose.{app['app_id']}.json").write_bytes(app_compose)
             (Path(out) / "weights.m.sha256").write_text(MANIFEST)
             render.check_release(out, measured)
-            (Path(out) / "weights.m.sha256").write_text(MANIFEST + MANIFEST)
-            with self.assertRaisesRegex(render.RenderError, "does not have the SHA-256"):
-                render.check_release(out, measured)
+            for changed in (MANIFEST + MANIFEST, MANIFEST.replace("\n", "\r\n")):  # CRLF reads back the same as text
+                (Path(out) / "weights.m.sha256").write_bytes(changed.encode())
+                with self.subTest(changed=changed), self.assertRaisesRegex(render.RenderError, "does not have the SHA-256"):
+                    render.check_release(out, measured)
 
 
 if __name__ == "__main__":

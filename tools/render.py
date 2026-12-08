@@ -437,11 +437,31 @@ def service_blocks(compose):
     return blocks
 
 
-def weights_problems(name, compose, weights):
+def config_problems(name, service, text, configs):
+    """What is missing for SERVICE to read each (config, target) in CONFIGS: the mount and the label that puts
+    the config's SHA-256 in the measured compose."""
+    found = []
+    for source, target in configs:
+        if not re.search(rf"^ +- source: {re.escape(source)}\n +target: {re.escape(target)}$", text, re.M):
+            found.append(f"{name}: {service} must mount config {source} at {target}")
+        if not re.search(rf"^ +config-sha256-{re.escape(source)}: ", text, re.M):
+            found.append(f"{name}: {service} must carry the label config-sha256-{source}")
+    return found
+
+
+def weights_problems(name, compose, weights, root=ROOT):
     """What breaks the weights rules in one app's compose, as sentences: only prepare-weights-<set> may write the
     weight cache; everything else reads it, and a service that writes a directory above it must cover the cache
-    with a read-only mount; every service that loads a set checks it in its entrypoint before its engine starts."""
+    with a read-only mount; every service that loads a set checks it in its entrypoint before its engine starts,
+    with the manifest and check script from this repository mounted where the entrypoint reads them."""
     found = []
+    for config, script in (("weights-check", "check"), ("weights-prepare", "prepare")):
+        expected = (Path(root) / "tools" / WEIGHTS_SCRIPTS[script]).read_text().replace("$", "$$")
+        try:
+            if config_content(compose, config) != expected:
+                found.append(f"{name}: config {config} is not tools/{WEIGHTS_SCRIPTS[script]}")
+        except RenderError:
+            found.append(f"{name}: no config {config} holding @WEIGHTS_SCRIPT({script})@")
     services = service_blocks(compose)
     for service, text in services.items():
         mounts = [(host, target, bool(ro)) for host, target, ro in PERSISTENT_MOUNT.findall(text)]
@@ -467,6 +487,10 @@ def weights_problems(name, compose, weights):
               or f"{WEIGHTS_HOST}:/hub" not in prepare):
             found.append(f"{name}: prepare-weights-{set_name} must run /etc/weights/prepare.sh on "
                          f"/etc/weights/{set_name}.sha256 with {WEIGHTS_HOST}:/hub")
+        if prepare is not None:
+            found += config_problems(name, f"prepare-weights-{set_name}", prepare, [
+                (f"weights-{set_name}", f"/etc/weights/{set_name}.sha256"),
+                ("weights-check", "/etc/weights/check.sh"), ("weights-prepare", "/etc/weights/prepare.sh")])
         try:
             if config_content(compose, f"weights-{set_name}") != item["text"]:
                 found.append(f"{name}: config weights-{set_name} is not the manifest {item['manifest']}")
@@ -485,6 +509,8 @@ def weights_problems(name, compose, weights):
                 found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/hub:ro")
             if "HF_HUB_OFFLINE" not in text:
                 found.append(f"{name}: {service} must set HF_HUB_OFFLINE")
+            found += config_problems(name, service, text, [
+                (f"weights-{set_name}", f"/etc/weights/{set_name}.sha256"), ("weights-check", "/etc/weights/check.sh")])
     return found
 
 
@@ -557,7 +583,7 @@ def problems(workload, rendered, policy, root=ROOT):
             # A workload that declares its weights pins revisions there, once.
             if pins:
                 found.append(f"{name}: `revision:` lines in a workload that declares weights; use @WEIGHTS_REVISION(set)@")
-            found += weights_problems(name, compose, weights)
+            found += weights_problems(name, compose, weights, root)
         elif not pins:
             found.append(f"{name}: no model revision is pinned")
         for revision in pins:
@@ -629,12 +655,12 @@ def check_release(directory, measured):
     from what measurements.json states."""
     for name, item in (measured.get("weights") or {}).items():
         asset = Path(directory) / item["manifest"]
-        text = asset.read_text()
-        if sha256(text) != item["manifest_sha256"]:
+        data = asset.read_bytes()  # the bytes a verifier downloads and hashes, without newline translation
+        if sha256(data) != item["manifest_sha256"]:
             raise RenderError(f"{asset.name} does not have the SHA-256 measurements.json states")
         for app in measured["apps"]:
             document = json.loads((Path(directory) / f"app-compose.{app['app_id']}.json").read_text())
-            if config_content(document["docker_compose_file"], f"weights-{name}") != text:
+            if config_content(document["docker_compose_file"], f"weights-{name}").encode() != data:
                 raise RenderError(f"app-compose.{app['app_id']}.json does not embed {asset.name}")
 
 

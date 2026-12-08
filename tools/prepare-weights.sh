@@ -1,9 +1,23 @@
 #!/bin/sh
 # prepare-weights.sh NAME REPOSITORY REVISION MANIFEST
 # Assemble the manifest's paths in the Hugging Face cache and bind its ref to REVISION.
-# Reuse existing blobs and verify each download before publishing it. The engine checks the
-# contents of the entire snapshot on every start, including when prepare found a complete cache.
+# Reuse existing blobs and verify each download before publishing it; missing blobs are downloaded up to
+# FETCHES at a time. The engine checks the contents of the entire snapshot on every start, including when prepare
+# found a complete cache.
 set -eu
+FETCHES=8
+if [ "${1-}" = --fetch ]; then
+  # One download, run by xargs below: REPOSITORY REVISION MODEL WORK MANIFEST "SHA256 PATH".
+  repository=$2 revision=$3 model=$4 work=$5 manifest=$6 sum=${7%% *} file=${7#* }
+  tmp=$(mktemp "$work/fetch.XXXXXXXX")
+  curl -fsS --retry 3 --proto =https --proto-redir =https -L -o "$tmp" \
+    "https://huggingface.co/$repository/resolve/$revision/$file" ||
+    { echo "weights prepare: downloading $file from $repository@$revision failed" >&2; exit 1; }
+  printf '%s  %s\n' "$sum" "$tmp" | sha256sum --status --check - ||
+    { echo "weights prepare: $file from $repository@$revision does not have the SHA-256 in $manifest" >&2; exit 1; }
+  mv -Tf "$tmp" "$model/blobs/$sum"
+  exit 0
+fi
 name=$1
 repository=$2
 revision=$3
@@ -42,15 +56,17 @@ if [ -d "$snapshot" ] && sh "$check" "$manifest" "$snapshot" --structure-only; t
 fi
 mkdir "$new"
 set -f
+: > "$work/fetch"
 while read -r sum file; do
   blob=$model/blobs/$sum
   if [ ! -f "$blob" ] || [ -L "$blob" ]; then
-    curl -fsS --retry 3 --proto =https --proto-redir =https -L -o "$work/file" \
-      "https://huggingface.co/$repository/resolve/$revision/$file"
-    printf '%s  %s\n' "$sum" "$work/file" | sha256sum --status --check - ||
-      fail "$file from $repository@$revision does not have the SHA-256 in $manifest"
-    mv -Tf "$work/file" "$blob"
+    printf '%s %s\n' "$sum" "$file" >> "$work/fetch"
   fi
+done < "$manifest"
+# A blob shared by two paths is fetched once.
+LC_ALL=C sort -u -k1,1 "$work/fetch" | xargs -r -d '\n' -n 1 -P "$FETCHES" sh "$0" --fetch "$repository" "$revision" \
+  "$model" "$work" "$manifest" || fail "a download failed; the snapshot is unchanged"
+while read -r sum file; do
   mkdir -p "$new/$(dirname "$file")"
   up=$(printf '%s' "$file" | awk -F/ '{ for (i = 1; i < NF + 2; i++) printf "../" }')
   ln -s "${up}blobs/$sum" "$new/$file"

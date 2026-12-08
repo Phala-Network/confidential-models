@@ -20,6 +20,10 @@ FAKE_CURL = """#!/bin/sh
 out= url=
 while [ $# -gt 0 ]; do case $1 in -o) out=$2; shift 2;; -*) shift;; *) url=$1; shift;; esac; done
 echo "$url" >> "$SERVE/.requests"
+if [ -n "${SLOW-}" ]; then  # record how many downloads run at once
+  mkdir -p "$SERVE/.active"; touch "$SERVE/.active/$$"; sleep 0.3
+  ls "$SERVE/.active" | wc -l >> "$SERVE/.concurrency"; rm "$SERVE/.active/$$"
+fi
 cp "$SERVE/${url#*/resolve/*/}" "$out"
 """
 
@@ -27,7 +31,7 @@ cp "$SERVE/${url#*/resolve/*/}" "$out"
 @unittest.skipUnless(shutil.which("sha256sum"), "needs GNU coreutils")
 class Scripts(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.hub, self.serve, self.bin = self.tmp / "hub", self.tmp / "serve", self.tmp / "bin"
         for directory in (self.hub, self.serve, self.bin):
@@ -42,11 +46,11 @@ class Scripts(unittest.TestCase):
         self.model = self.hub / "models--org--model"
         self.snapshot = self.model / "snapshots" / REVISION
 
-    def run_script(self, *args):
-        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", SERVE=str(self.serve))
+    def run_script(self, *args, **env_extra):
+        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", SERVE=str(self.serve), **env_extra)
         return subprocess.run(["sh", *map(str, args)], env=env, capture_output=True, text=True)
 
-    def prepare(self):
+    def prepare(self, **env_extra):
         # The script as shipped, with its two fixed paths pointed at this test's cache and check script.
         text = (TOOLS / "prepare-weights.sh").read_text()
         for line, value in (("hub=/hub\n", f"hub={self.hub}\n"), ("check=/etc/weights/check.sh\n", f"check={TOOLS / 'check-weights.sh'}\n")):
@@ -54,7 +58,7 @@ class Scripts(unittest.TestCase):
             text = text.replace(line, value)
         script = self.tmp / "prepare-weights.sh"
         script.write_text(text)
-        return self.run_script(script, "m", REPOSITORY, REVISION, self.manifest)
+        return self.run_script(script, "m", REPOSITORY, REVISION, self.manifest, **env_extra)
 
     def check(self):
         return self.run_script(TOOLS / "check-weights.sh", self.manifest, self.snapshot)
@@ -170,6 +174,43 @@ class Scripts(unittest.TestCase):
         link.unlink()
         link.write_bytes(FILES["config.json"])
         self.assertIn("is not a link", self.check().stderr)
+
+    def test_the_snapshot_path_and_the_models_blobs_and_refs_may_not_be_links(self):
+        self.prepare()
+        (self.tmp / "via").symlink_to(self.hub, target_is_directory=True)
+        via = self.tmp / "via" / self.snapshot.relative_to(self.hub)
+        self.assertIn("without links", self.run_script(TOOLS / "check-weights.sh", self.manifest, via).stderr)
+        for name in ("blobs", "refs"):
+            with self.subTest(directory=name):
+                moved = self.tmp / f"elsewhere-{name}"
+                (self.model / name).rename(moved)
+                (self.model / name).symlink_to(moved, target_is_directory=True)
+                self.assertIn("must not be a link" if name == "refs" else "not a link", self.check().stderr)
+                (self.model / name).unlink()
+                moved.rename(self.model / name)
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_missing_blobs_download_in_parallel_and_a_shared_blob_downloads_once(self):
+        files = {f"part-{i}.bin": b"%d" % i * 100 for i in range(12)} | {"copy.bin": b"0" * 100}
+        for path, data in files.items():
+            (self.serve / path).write_bytes(data)
+        self.manifest.write_text("".join(f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n" for p in sorted(files)))
+        result = self.prepare(SLOW="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.requests()), 12)  # copy.bin and part-0.bin share a blob
+        self.assertGreater(max(map(int, (self.serve / ".concurrency").read_text().split())), 1)
+        self.assertLessEqual(max(map(int, (self.serve / ".concurrency").read_text().split())), 8)
+        self.assertEqual(self.check().returncode, 0)
+        self.assertEqual((self.snapshot / "copy.bin").read_bytes(), b"0" * 100)
+
+    def test_a_failed_download_publishes_nothing(self):
+        (self.serve / "config.json").unlink()
+        result = self.prepare()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("downloading config.json", result.stderr)
+        self.assertEqual(list((self.model / "snapshots").iterdir()), [])
+        self.assertFalse((self.model / f".prepare-{REVISION}").exists())
+        self.assertEqual([p.name for p in (self.model / "blobs").iterdir()], [hashlib.sha256(FILES["onnx/model.onnx"]).hexdigest()])
 
     def test_a_new_snapshot_that_fails_leaves_the_old_one_in_place(self):
         self.prepare()
