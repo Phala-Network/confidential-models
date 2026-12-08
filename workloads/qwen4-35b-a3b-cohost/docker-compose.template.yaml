@@ -656,20 +656,8 @@ services:
     depends_on:
       sglang-qwen4-35b-a3b:
         condition: service_healthy
-  verify-kev-runtime:
-    image: &kev-image ghcr.io/phala-network/kev:v0.1.2@sha256:eb2c281b14a40774da5268db58eed7d520dac40871ced0e3a7f6951be8615835
-    container_name: verify-kev-runtime
-    runtime: nvidia
-    network_mode: none
-    restart: 'no'
-    depends_on:
-      sglang-qwen-2-5-7b:
-        condition: service_healthy
-    command: ["python", "/opt/kev-verify/verify_image.py", "--gpu"]
-    logging:
-      driver: journald
   kev-4b:
-    image: *kev-image
+    image: ghcr.io/phala-network/kev:v0.1.2@sha256:eb2c281b14a40774da5268db58eed7d520dac40871ced0e3a7f6951be8615835
     container_name: kev-4b
     restart: unless-stopped
     stop_grace_period: 2m
@@ -683,8 +671,6 @@ services:
       verify-kev-4b:
         condition: service_completed_successfully
       verify-kev-base:
-        condition: service_completed_successfully
-      verify-kev-runtime:
         condition: service_completed_successfully
     command: [
       "python", "-m",
@@ -1900,9 +1886,9 @@ configs:
       }
       loki.write "cpu04" {
         endpoint {
-          url = "https://grafana.phala.network/loki-onboard/push/e0a40128bad58c7b87cad02dfbbcb29f/loki/api/v1/push"
+          url = "https://grafana.phala.network/loki-onboard/push/362b9e390b64a554fc446519829eb74f/loki/api/v1/push"
           basic_auth {
-            username = "e0a40128bad58c7b87cad02dfbbcb29f"
+            username = "362b9e390b64a554fc446519829eb74f"
             password = sys.env("LOKI_WRITE_PASSWORD")
           }
           follow_redirects = false

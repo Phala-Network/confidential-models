@@ -19,10 +19,10 @@
   },
   "app_compose": {
     "allowed_envs": [
-      "TOKEN",
-      "CLOUDFLARE_API_TOKEN",
       "CERTBOT_EMAIL",
-      "LOKI_WRITE_PASSWORD"
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
     ],
     "features": [
       "kms",
@@ -58,8 +58,8 @@
   },
   "apps": [
     {
-      "kms": "phala",
-      "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
+      "kms": "fast-eth",
+      "app_id": "bb3828ddb275bc5f05802b9b5f9a881539f441c1",
       "domains": [
         "qwen4-35b-a3b.usw10-d9.phala.com",
         "qwen-2-5-7b.usw10-d9.phala.com",
@@ -71,7 +71,7 @@
         "paddleocr-vl-1-6.usw10-d9.phala.com",
         "glm-ocr.usw10-d9.phala.com"
       ],
-      "gateway_domain": "dstack-pha-usw10.phala.network"
+      "gateway_domain": "dstack-fast-usw10.phala.network"
     }
   ]
 }
