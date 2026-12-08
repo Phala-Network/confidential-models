@@ -35,7 +35,7 @@ digest=$(sha256sum "$manifest" | cut -d' ' -f1)
 [ "$(cd "$hub" 2>/dev/null && pwd -P)" = "$hub" ] || fail "$hub must be a directory reached without links"
 for directory in "$model" "$model/blobs" "$model/snapshots" "$model/refs"; do
   [ ! -L "$directory" ] || fail "$directory must not be a link"
-  [ -d "$directory" ] || mkdir "$directory"
+  [ -d "$directory" ] || mkdir -p "$directory"
 done
 # A repo's revisions share blobs. Serialize its writers, including retries after a CVM restart.
 exec 9<"$model"

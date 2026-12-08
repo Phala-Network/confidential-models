@@ -80,6 +80,16 @@ class Scripts(unittest.TestCase):
         self.assertEqual(len(self.requests()), 2)  # nothing downloaded twice
         self.assertEqual(sorted(p.name for p in (self.model / "snapshots").iterdir()), [REVISION])
 
+    def test_another_prepare_creates_the_model_directory_first(self):
+        # A second prepare creates the directory between the first one's directory check and mkdir.
+        real_mkdir = shutil.which("mkdir")
+        mkdir = self.bin / "mkdir"
+        mkdir.write_text(f'#!/bin/sh\n"{real_mkdir}" -p "{self.model}" || exit 1\nexec "{real_mkdir}" "$@"\n')
+        mkdir.chmod(0o755)
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.check().returncode, 0)
+
     def test_the_check_binds_the_ref_to_the_snapshot_and_prepare_repairs_it_without_downloading(self):
         self.prepare()
         ref = self.model / "refs" / REVISION
