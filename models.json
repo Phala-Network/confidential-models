@@ -1,8 +1,18 @@
 {
   "schema": "models/v1",
   "models": {
+    "ath-maas/ovisocr3": ["qwen4-35b-a3b-cohost"],
+    "jaredpalmer/kev-4b": ["qwen4-35b-a3b-cohost"],
+    "paddlepaddle/paddleocr-vl-1.6": ["qwen4-35b-a3b-cohost"],
+    "phala/qwen4-35b-a3b-uncensored": ["qwen4-35b-a3b-cohost"],
+    "qwen/qwen-2.5-7b-instruct": ["qwen4-35b-a3b-cohost"],
+    "qwen/qwen3-asr-0.6b": ["qwen4-35b-a3b-cohost"],
+    "qwen/qwen3-asr-1.7b": ["qwen4-35b-a3b-cohost"],
+    "qwen/qwen4-35b-a3b": ["qwen4-35b-a3b-cohost"],
     "sentence-transformers/all-minilm-l6-v2": [
       "all-minilm-l6-v2"
-    ]
+    ],
+    "xiaomi/xiaomi-ocr-0": ["qwen4-35b-a3b-cohost"],
+    "z-ai/glm-ocr": ["qwen4-35b-a3b-cohost"]
   }
 }

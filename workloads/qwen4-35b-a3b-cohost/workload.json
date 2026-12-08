@@ -1,0 +1,77 @@
+{
+  "schema": "workload/v1",
+  "workload": "qwen4-35b-a3b-cohost",
+  "models": [
+    "qwen/qwen4-35b-a3b",
+    "phala/qwen4-35b-a3b-uncensored",
+    "qwen/qwen-2.5-7b-instruct",
+    "jaredpalmer/kev-4b",
+    "qwen/qwen3-asr-1.7b",
+    "qwen/qwen3-asr-0.6b",
+    "xiaomi/xiaomi-ocr-0",
+    "ath-maas/ovisocr3",
+    "paddlepaddle/paddleocr-vl-1.6",
+    "z-ai/glm-ocr"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "TOKEN",
+      "CLOUDFLARE_API_TOKEN",
+      "CERTBOT_EMAIL",
+      "LOKI_WRITE_PASSWORD"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "kms": "phala",
+      "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
+      "domains": [
+        "qwen4-35b-a3b.usw10-d9.phala.com",
+        "qwen-2-5-7b.usw10-d9.phala.com",
+        "kev-4b.usw10-d9.phala.com",
+        "qwen3-asr-1-7b.usw10-d9.phala.com",
+        "qwen3-asr-0-6b.usw10-d9.phala.com",
+        "xiaomi-ocr-0.usw10-d9.phala.com",
+        "ovisocr3.usw10-d9.phala.com",
+        "paddleocr-vl-1-6.usw10-d9.phala.com",
+        "glm-ocr.usw10-d9.phala.com"
+      ],
+      "gateway_domain": "dstack-pha-usw10.phala.network"
+    }
+  ]
+}
