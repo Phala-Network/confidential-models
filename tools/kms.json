@@ -11,7 +11,7 @@
       "kms_contract": "0x2f83172A49584C017F2B256F0FB2Dca14126Ba9C",
       "root_ca_public_key": "3059301306072a8648ce3d020106082a8648ce3d030107034200048bf84f52911056474c207cb50b4e8010d984f8975ea57b8f0c8b17502181c283e93a68a9864ad19f629508cc699f125be3871ec2e26ab0597e5bca4e29b7425f",
       "block_tag": "finalized",
-      "app_owner": "0x72D44d08dF62D78b4340B0403f17f39b52254853"
+      "app_owner": "0x5A257d1C7a65a36EC5762A2dd493fe7C1AeeaD14"
     },
     "eth": {
       "on_chain": true,
@@ -19,7 +19,7 @@
       "kms_contract": "0xd343a3f5593b93D8056aB5D60c433622d7D65a80",
       "root_ca_public_key": "3059301306072a8648ce3d020106082a8648ce3d03010703420004daad2c8833eae6d5912fdc9b1d088caa771120fab387a019acced35f40951561a97621078a66008aaa15c51420086960be14b24dc326b5c012038fdd68812710",
       "block_tag": "finalized",
-      "app_owner": null
+      "app_owner": "0x5A257d1C7a65a36EC5762A2dd493fe7C1AeeaD14"
     },
     "fast-eth": {
       "on_chain": true,
@@ -27,7 +27,7 @@
       "kms_contract": "0xe9C5ea4D434574a74b56e3F266738dcD3Bd8E72a",
       "root_ca_public_key": "3059301306072a8648ce3d020106082a8648ce3d03010703420004ea1c6e8bc884ba04d64ca8ffe6ceb7d9e23d8e85fb261f31e31dd60bde7a28181ce327c6989d3263a2ca9abbe81dfa218dd7027df22eab479176396b0f4c637e",
       "block_tag": "latest",
-      "app_owner": "0x72D44d08dF62D78b4340B0403f17f39b52254853"
+      "app_owner": "0x5A257d1C7a65a36EC5762A2dd493fe7C1AeeaD14"
     }
   }
 }
