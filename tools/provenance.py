@@ -12,6 +12,8 @@ ref and commit it names. tools/policy.json says, per image repository, what is e
                  workflow}               as its name: a name can be taken over after a rename or a deletion, the
                                          number cannot
 
+    workflow_by_digest (optional)       a map of full OCI digests to their required workflow paths
+
 With --measurements, each image's `provenance` in that measurements.json is filled in and the file rewritten.
 Needs the GitHub CLI (`gh`) and network access. Exits 1 when an expected attestation is missing or wrong.
 """
@@ -70,6 +72,9 @@ def check(images, policy, verify=gh_verify):
         found[repository] = None
         if wanted is None:
             continue
+        workflow = wanted.get("workflow_by_digest", {}).get(image["digest"])
+        if workflow is not None:
+            wanted = {**wanted, "workflow": workflow}
         certificates = verify(f"{repository}@{image['digest']}", wanted["repository"])
         matches = [match for certificate in certificates if (match := identity(certificate, wanted))]
         if matches:

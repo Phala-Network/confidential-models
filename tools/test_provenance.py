@@ -56,6 +56,28 @@ class Check(unittest.TestCase):
                 _, problems = provenance.check(IMAGES[:1], POLICY, verifier({"ghcr.io/up/required": [wrong]}))
                 self.assertEqual(len(problems), 1)
 
+    def test_workflow_override_is_bound_to_the_digest(self):
+        image = IMAGES[1]
+        repository = image["repository"]
+        workflow = ".github/workflows/model-release.yml"
+        rule = POLICY["images"][repository]
+        wanted = {**rule["provenance"], "workflow_by_digest": {image["digest"]: workflow}}
+        policy = {"images": {repository: {**rule, "provenance": wanted}}}
+        other = {**image, "digest": "sha256:" + "b" * 64}
+
+        model_release = verifier({repository: [certificate("Us/ours", workflow=workflow)]})
+        found, problems = provenance.check([image], policy, model_release)
+        self.assertEqual(problems, [])
+        self.assertEqual(found[repository]["workflow"], workflow)
+        _, problems = provenance.check([other], policy, model_release)
+        self.assertEqual(len(problems), 1)
+
+        default_release = verifier({repository: [certificate("Us/ours")]})
+        _, problems = provenance.check([other], policy, default_release)
+        self.assertEqual(problems, [])
+        _, problems = provenance.check([image], policy, default_release)
+        self.assertEqual(len(problems), 1)
+
     def test_an_image_outside_the_policy_is_refused(self):
         with self.assertRaises(provenance.ProvenanceError):
             provenance.check([{"repository": "ghcr.io/x/y", "tag": "v1", "digest": "sha256:" + "a" * 64}], POLICY, verifier({}))
@@ -71,7 +93,10 @@ class Policy(unittest.TestCase):
                 if wanted is not None:
                     self.assertRegex(wanted["repository"], r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
                     self.assertRegex(wanted["workflow"], r"^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$")
-                    self.assertEqual(set(wanted), {"repository", "repository_id", "workflow"})
+                    self.assertEqual(set(wanted) - {"workflow_by_digest"}, {"repository", "repository_id", "workflow"})
+                    for digest, workflow in wanted.get("workflow_by_digest", {}).items():
+                        self.assertRegex(digest, r"^sha256:[0-9a-f]{64}$")
+                        self.assertRegex(workflow, r"^\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$")
                     self.assertIs(type(wanted["repository_id"]), int)
                 if rule["built_by"] == "phala":
                     self.assertIsNotNone(wanted, "an image we build must name the repository that builds it")

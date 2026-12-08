@@ -6,7 +6,10 @@
       "provenance": {
         "repository": "Phala-Network/sglang",
         "repository_id": 1324822097,
-        "workflow": ".github/workflows/phala-source-check.yml"
+        "workflow": ".github/workflows/phala-source-check.yml",
+        "workflow_by_digest": {
+          "sha256:c91fc2c537b08936b706e0c24b816b58628a209c8ef23b8ca49386ee31743174": ".github/workflows/phala-qwen4-image.yml"
+        }
       }
     },
     "ghcr.io/phala-network/phala-inference-guard": {
