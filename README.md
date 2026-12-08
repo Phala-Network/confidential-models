@@ -17,7 +17,7 @@ every compose hash from a checkout.
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each app's compose and app-compose, and computes the compose hash. |
 | `tools/weights.py` | Builds a weight manifest from Hugging Face, and checks a workload's manifests against it. |
-| `tools/check-weights.sh`, `tools/prepare-weights.sh` | Run in the CVM: check a weight directory against its manifest; download, check and publish it. |
+| `tools/check-weights.sh`, `tools/prepare-weights.sh` | Run in the CVM: check a Hugging Face cache snapshot against its manifest; build that snapshot, reusing blobs already in the cache and downloading the rest, each checked. |
 | `tools/provenance.py` | Verifies the build attestations of the images that have one. |
 | `tools/policy.json` | What the checks allow: image repositories and the provenance each must carry, environment variable names, required settings. |
 | `tools/cosign.py` | The check a Safe owner runs before co-signing a compose hash proposal. |
@@ -141,10 +141,14 @@ repository renders for that app.
   `tools/policy.json` names, made on a GitHub-hosted runner at a tag; other third-party images are digest pins only;
 - every model revision is a full 40-hex commit;
 - a workload that declares weights pins them only through `@WEIGHTS…@` placeholders, with no `revision:` lines; each
-  manifest line is `<64 hex>  <relative path>` without whitespace or `.` or `..` components; only
-  `prepare-weights-<set>` mounts the weight directory writable; and every service that loads a set mounts it
-  read-only, sets `HF_HUB_OFFLINE`, and runs `sh /etc/weights/check.sh … && exec …` in its entrypoint, so the check
-  runs on every start;
+  manifest line is `<64 hex>  <relative path>` without whitespace or `.` or `..` components; the files live in a
+  Hugging Face cache on the persistent disk (`/var/volatile/dstack/persistent/.cache/huggingface/hub`), which only
+  `prepare-weights-<set>` mounts writable, and which a service that writes a directory above it must cover with a
+  read-only mount; and every service that loads a set mounts the cache read-only at `/hub`, sets `HF_HUB_OFFLINE`,
+  and runs `sh /etc/weights/check.sh … && exec …` in its entrypoint, so the check runs on every start. The check
+  accepts a snapshot only if it holds exactly the listed paths, each a link into that model's `blobs/`, with the
+  listed SHA-256, and `refs/<revision>` names that revision (an engine given the repository and revision follows
+  the ref to pick the snapshot, so it reads the one checked);
 - a declared manifest equals what Hugging Face holds at that commit (`tools/weights.py check`, in CI when a manifest,
   a `workload.json` or the tool changes);
 - an app's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
@@ -157,11 +161,23 @@ repository renders for that app.
 
 A pull request's summary lists the compose hash of every app before and after the change.
 
+### Starting with a weight cache
+
+Prepare checks the snapshot's file list, links and revision ref. It reuses existing blobs and checks each download's
+SHA-256 before publishing it. With a complete cache, only the engine entrypoint reads all the files for SHA-256
+verification. This happens on every engine start, before it loads any weights.
+
+If a cached file has the right path but the wrong content, the entrypoint reports a checksum failure and stops.
+Rerunning prepare on the same disk keeps that file. To recover without guest access, provision a replacement CVM
+with a fresh persistent disk on an authorized device using the app's accepted release. It downloads the complete
+weight set. Verify the replacement's attested compose hash and a successful inference request before routing traffic
+to it. Allow capacity for the replacement and time for the full download.
+
 ## Limits
 
 - Sealed environment variables are not measured. Only their names are (`allowed_envs`).
 - For a workload that declares its weights, the serving container checks every listed file's SHA-256 on every
-  start, and loads only that directory. The content of a revision is as Hugging Face holds it. A privileged
+  start, and loads that snapshot of the cache, offline. The content of a revision is as Hugging Face holds it. A privileged
   container is not bound by the read-only mount, and what an earlier release of the same app left on its
   persistent disk is trusted.
 - A workload that does not declare its weights pins them by Hugging Face revision only; where its compose verifies

@@ -2,8 +2,8 @@
 # dstack-ingress terminates TLS for the domain inside the CVM. vllm-proxy binds that certificate's public key
 # (TLS_CERT_PATH) into the attestation report. HAProxy requires the bearer token on every path except GET /health,
 # sends /v1/attestation/report to vllm-proxy and everything else to the embedding server.
-# prepare-weights-minilm downloads the files workload.json's manifest lists and publishes them, checked, as
-# /weights/<manifest SHA-256>; the embedding server checks that directory again on every start, then loads it offline.
+# prepare-weights-minilm reuses the persistent Hugging Face cache and verifies new downloads.
+# The embedding server verifies every file against the manifest on every start, then loads the snapshot offline.
 
 x-domain: &domain @DOMAIN@
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
@@ -59,7 +59,7 @@ services:
                  /etc/weights/minilm.sha256]
     networks: [weights-egress]
     volumes:
-      - /var/volatile/dstack/persistent/weights:/weights
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
     configs:
       - source: weights-minilm
         target: /etc/weights/minilm.sha256
@@ -82,12 +82,12 @@ services:
     # The check runs on every start, so a restarted engine never loads a directory that changed.
     entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/minilm.sha256 @WEIGHTS(minilm)@ && exec text-embeddings-router "$$@"',
                  tei-embedding]
-    # The API keeps answering with the repository name, not the local path.
-    command: [--model-id, "@WEIGHTS(minilm)@", --served-model-name, sentence-transformers/all-MiniLM-L6-v2, --port, "8080"]
+    command: [--model-id, "@WEIGHTS_REPOSITORY(minilm)@", --revision, "@WEIGHTS_REVISION(minilm)@", --port, "8080"]
     environment:
       HF_HUB_OFFLINE: "1"
+      HUGGINGFACE_HUB_CACHE: /hub
     volumes:
-      - /var/volatile/dstack/persistent/weights:/weights:ro
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
     configs:
       - source: weights-minilm
         target: /etc/weights/minilm.sha256

@@ -366,7 +366,7 @@ services:
       config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
     entrypoint: [sh, /etc/weights/prepare.sh, m, "@WEIGHTS_REPOSITORY(m)@", "@WEIGHTS_REVISION(m)@", /etc/weights/m.sha256]
     volumes:
-      - /var/volatile/dstack/persistent/weights:/weights
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
   engine:
     image: *image
     labels:
@@ -377,7 +377,9 @@ services:
       HF_HUB_OFFLINE: "1"
       TOKEN: ${TOKEN:?required}
     volumes:
-      - /var/volatile/dstack/persistent/weights:/weights:ro
+      - /var/volatile/dstack/persistent/.cache:/root/.cache
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
 configs:
   weights-m:
     content: |
@@ -428,7 +430,7 @@ class Weights(unittest.TestCase):
             root = self.workload(tmp)
             workload, rendered = render.render("demo", root)
             ((_, compose, _, _),) = rendered
-            directory = "/weights/" + hashlib.sha256(MANIFEST.encode()).hexdigest()
+            directory = "/hub/models--org--model/snapshots/" + "c" * 40
             self.assertIn(f"exec engine \"$$@\"", compose)
             self.assertIn(f"[--model, \"{directory}\"]", compose)
             self.assertIn('"org/model", "' + "c" * 40 + '"', compose)
@@ -438,17 +440,24 @@ class Weights(unittest.TestCase):
             self.assertEqual(render.config_content(compose, "weights-check").replace("$$", "$"), script)
             self.assertEqual(render.weights_problems("demo", compose, render.load_weights(workload, root)), [])
 
-    def test_only_a_changed_manifest_moves_the_directory_and_the_compose_hash(self):
+    def test_only_a_changed_manifest_changes_the_compose_hash_and_keeps_the_snapshot(self):
         with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
             _, ((_, first, _, a),) = render.render("demo", self.workload(one))
             _, ((_, second, _, b),) = render.render("demo", self.workload(two, manifest=MANIFEST.replace("1" * 64, "3" * 64)))
-            self.assertNotEqual(a, b)
-            self.assertNotEqual(re.findall(r"/weights/[0-9a-f]{64}", first), re.findall(r"/weights/[0-9a-f]{64}", second))
+            self.assertNotEqual(a, b)  # the manifest is in the compose
+            snapshots = r"/hub/models--[^/]+/snapshots/[0-9a-f]{40}"
+            self.assertEqual(re.findall(snapshots, first), re.findall(snapshots, second))  # same revision, same snapshot
 
     def test_the_weights_rules_refuse_what_would_let_unchecked_files_load(self):
         cases = {
-            "writable": WEIGHTS_TEMPLATE.replace("persistent/weights:/weights:ro", "persistent/weights:/weights"),
+            "writable;": WEIGHTS_TEMPLATE.replace("huggingface/hub:/hub:ro", "huggingface/hub:/hub"),
+            "without /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro":
+                WEIGHTS_TEMPLATE.replace("      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro\n", ""),
+            "must mount /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub and nothing else":
+                WEIGHTS_TEMPLATE.replace("      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub\n  engine:",
+                                         "      - /var/volatile/dstack/persistent/.cache:/cache\n  engine:"),
             "without `sh /etc/weights/check.sh": WEIGHTS_TEMPLATE.replace("sh /etc/weights/check.sh /etc/weights/m.sha256 @WEIGHTS(m)@ && ", ""),
+            "in its entrypoint": WEIGHTS_TEMPLATE.replace("@WEIGHTS(m)@ && exec", "@WEIGHTS(m)@ --structure-only && exec"),
             "HF_HUB_OFFLINE": WEIGHTS_TEMPLATE.replace('      HF_HUB_OFFLINE: "1"\n', ""),
             "revision:": WEIGHTS_TEMPLATE.replace("services:", 'x-model:\n  revision: "' + "d" * 40 + '"\nservices:'),
             "no prepare-weights-m": WEIGHTS_TEMPLATE.replace("prepare-weights-m:", "fetch-m:"),

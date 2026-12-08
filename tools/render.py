@@ -17,16 +17,18 @@ the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
-    @WEIGHTS(NAME)@          /weights/<SHA-256 of the manifest>: the directory weight set NAME is published in
+    @WEIGHTS(NAME)@          /hub/models--<owner>--<name>/snapshots/<revision>: weight set NAME's Hugging Face cache
+                             snapshot, with the cache mounted at /hub
     @WEIGHTS_REPOSITORY(NAME)@, @WEIGHTS_REVISION(NAME)@   the set's Hugging Face repository and commit
 and, each alone on a line inside a config's `content: |`, expanded to the file with the line's indentation:
     @WEIGHTS_MANIFEST(NAME)@ the set's manifest
     @WEIGHTS_SCRIPT(check)@, @WEIGHTS_SCRIPT(prepare)@   tools/check-weights.sh, tools/prepare-weights.sh ($ as $$)
 
 A workload may declare `weights`: per set, a Hugging Face repository, a commit and a manifest (`sha256sum` lines of
-the files the engine loads). Its template then pins weights only through these placeholders: a prepare service
-`prepare-weights-NAME` downloads the listed files and publishes the checked directory, and every service that loads
-it runs the check before its engine (see problems()).
+the files the engine loads). The files live in a Hugging Face cache on the persistent disk (WEIGHTS_HOST), so an
+engine reads them as it reads any cache. Its template then pins weights only through these placeholders: a prepare
+service `prepare-weights-NAME` assembles the snapshot, and every service that loads it verifies its files before its
+engine (see weights_problems()).
 
 app-compose.<app_id>.json is, byte for byte, what Phala Cloud hashes for the same fields on the workload's dstack OS
 image. Its SHA-256 is the compose hash dstack measures into RTMR3. Phala Cloud writes an older form for OS images
@@ -99,7 +101,8 @@ WEIGHTS_KEYS = {"repository", "revision", "manifest"}
 WEIGHTS_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 HF_REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
 MANIFEST_LINE = re.compile(r"([0-9a-f]{64})  (\S+)")
-WEIGHTS_HOST = "/var/volatile/dstack/persistent/weights"
+WEIGHTS_HOST = "/var/volatile/dstack/persistent/.cache/huggingface/hub"
+PERSISTENT_MOUNT = re.compile(r"(/var/volatile/dstack/persistent[^\s:\"',\]]*):(/[^\s:\"',\]]*)(:ro)?")
 WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
 APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose"}
@@ -227,6 +230,11 @@ def manifest_paths(text, where):
     return paths
 
 
+def snapshot_path(item):
+    """Where a weight set's snapshot is in a container that mounts WEIGHTS_HOST at /hub."""
+    return f"/hub/models--{item['repository'].replace('/', '--')}/snapshots/{item['revision']}"
+
+
 def expand_blocks(template, weights, root=ROOT):
     """The template with each line holding only @WEIGHTS_MANIFEST(NAME)@ or @WEIGHTS_SCRIPT(KIND)@ replaced by that
     file, indented like the line. A script's `$` is written `$$`, which Docker Compose reads back as `$`."""
@@ -263,7 +271,7 @@ def render_compose(template, app, weights=None, root=ROOT):
             if argument not in weights:
                 raise RenderError(f"{match.group(0)}: no weight set {argument!r} in workload.json")
             item = weights[argument]
-            return {"WEIGHTS": f"/weights/{item['digest']}", "WEIGHTS_REPOSITORY": item["repository"],
+            return {"WEIGHTS": snapshot_path(item), "WEIGHTS_REPOSITORY": item["repository"],
                     "WEIGHTS_REVISION": item["revision"]}[kind]
         if argument:
             raise RenderError(f"{match.group(0)} takes no argument")
@@ -430,25 +438,35 @@ def service_blocks(compose):
 
 
 def weights_problems(name, compose, weights):
-    """What breaks the weights rules in one app's compose, as sentences."""
+    """What breaks the weights rules in one app's compose, as sentences: only prepare-weights-<set> may write the
+    weight cache; everything else reads it, and a service that writes a directory above it must cover the cache
+    with a read-only mount; every service that loads a set checks it in its entrypoint before its engine starts."""
     found = []
     services = service_blocks(compose)
-    mount = re.compile(re.escape(WEIGHTS_HOST) + r"(/\S*)?:(\S+)")
     for service, text in services.items():
-        for match in mount.finditer(text):
-            writable = not match.group(2).endswith(":ro")
-            prepares = service.removeprefix("prepare-weights-") in weights and service.startswith("prepare-weights-")
-            if writable and not prepares:
-                found.append(f"{name}: {service} mounts {WEIGHTS_HOST} writable; only prepare-weights-<set> may")
-            if prepares and (match.group(1) or match.group(2) != "/weights"):
-                found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/weights")
+        mounts = [(host, target, bool(ro)) for host, target, ro in PERSISTENT_MOUNT.findall(text)]
+        prepares = service.startswith("prepare-weights-") and service.removeprefix("prepare-weights-") in weights
+        for host, target, ro in mounts:
+            inside = host == WEIGHTS_HOST or host.startswith(WEIGHTS_HOST + "/")
+            above = WEIGHTS_HOST.startswith(host.rstrip("/") + "/")
+            if prepares:
+                if (inside or above) and (host, target) != (WEIGHTS_HOST, "/hub"):
+                    found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/hub and nothing else of it")
+            elif inside and not ro:
+                found.append(f"{name}: {service} mounts {host} writable; only prepare-weights-<set> may")
+            elif above and not ro:
+                cover = target.rstrip("/") + WEIGHTS_HOST[len(host.rstrip("/")):]
+                if (WEIGHTS_HOST, cover, True) not in mounts:
+                    found.append(f"{name}: {service} mounts {host} writable without {WEIGHTS_HOST}:{cover}:ro over it")
     for set_name, item in weights.items():
-        directory = f"/weights/{item['digest']}"
+        directory = snapshot_path(item)
         prepare = services.get(f"prepare-weights-{set_name}")
         if prepare is None:
             found.append(f"{name}: weights {set_name} has no prepare-weights-{set_name} service")
-        elif "/etc/weights/prepare.sh" not in prepare or f"/etc/weights/{set_name}.sha256" not in prepare:
-            found.append(f"{name}: prepare-weights-{set_name} must run /etc/weights/prepare.sh on /etc/weights/{set_name}.sha256")
+        elif ("/etc/weights/prepare.sh" not in prepare or f"/etc/weights/{set_name}.sha256" not in prepare
+              or f"{WEIGHTS_HOST}:/hub" not in prepare):
+            found.append(f"{name}: prepare-weights-{set_name} must run /etc/weights/prepare.sh on "
+                         f"/etc/weights/{set_name}.sha256 with {WEIGHTS_HOST}:/hub")
         try:
             if config_content(compose, f"weights-{set_name}") != item["text"]:
                 found.append(f"{name}: config weights-{set_name} is not the manifest {item['manifest']}")
@@ -463,8 +481,8 @@ def weights_problems(name, compose, weights):
             text = services[service]
             if check not in text or "exec " not in text.split(check, 1)[1].split("\n", 1)[0]:
                 found.append(f"{name}: {service} loads {directory} without `{check} exec …` in its entrypoint")
-            if f"{WEIGHTS_HOST}:/weights:ro" not in text:
-                found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/weights:ro")
+            if f"{WEIGHTS_HOST}:/hub:ro" not in text:
+                found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/hub:ro")
             if "HF_HUB_OFFLINE" not in text:
                 found.append(f"{name}: {service} must set HF_HUB_OFFLINE")
     return found
