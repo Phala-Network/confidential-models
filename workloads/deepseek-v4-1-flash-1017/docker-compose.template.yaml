@@ -526,8 +526,10 @@ configs:
           acl is_metrics_root path /metrics
           acl is_server_info path /server_info
           acl is_loads path /v1/loads
+          acl is_health path /health
+          acl is_get method GET
           acl is_authorized req.hdr(Authorization),secure_memcmp(proc.node_bearer) -m bool
-          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized
+          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized || is_health is_get
           # Transition: control and edge still send the two-value vocabulary; map it to PIG's three tiers.
           http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -m str -i premium }
           http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -m str -i basic }
