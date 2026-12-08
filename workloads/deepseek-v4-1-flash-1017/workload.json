@@ -1,0 +1,61 @@
+{
+  "schema": "workload/v1",
+  "workload": "deepseek-v4-1-flash-1017",
+  "models": [
+    "deepseek/deepseek-v4.1-flash-1017",
+    "phala/deepseek-v4.1-flash-1017-uncensored"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "CERTBOT_EMAIL",
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "kms": "fast-eth",
+      "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
+      "domains": [
+        "deepseek-v4-1-flash-1017-a.usw16-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw16.phala.network"
+    }
+  ]
+}
