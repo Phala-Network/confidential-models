@@ -4,7 +4,7 @@
 x-domain-dsv41: &domain-dsv41 "@DOMAIN@"
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r6@sha256:8e219ba390656b0f00c4ea998b00320199235cf3d722f273f899a0b00f48fd46
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r7@sha256:0b1f360b10b177309c40abdd6fd611ef3d2fedfac827073dcc2f46dc92320925
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
@@ -526,8 +526,10 @@ configs:
           acl is_metrics_root path /metrics
           acl is_server_info path /server_info
           acl is_loads path /v1/loads
+          acl is_health path /health
+          acl is_get method GET
           acl is_authorized req.hdr(Authorization),secure_memcmp(proc.node_bearer) -m bool
-          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized
+          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized || is_health is_get
           # Transition: control and edge still send the two-value vocabulary; map it to PIG's three tiers.
           http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -m str -i premium }
           http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -m str -i basic }
