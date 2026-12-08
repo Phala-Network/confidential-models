@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 4,
+  "sequence": 5,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -15,6 +15,33 @@
               "kms": "fast-eth",
               "app_id": "e468155eff99d9ca8bb585b1a250d308fa7df230",
               "compose_hash": "412d9f51c01513f8a0367592f012d03efa9911bc88ada1f9152c15e2f8461611"
+            }
+          ]
+        }
+      ]
+    },
+    "qwen4-35b-a3b-cohost": {
+      "models": [
+        "qwen/qwen4-35b-a3b",
+        "phala/qwen4-35b-a3b-uncensored",
+        "qwen/qwen-2.5-7b-instruct",
+        "jaredpalmer/kev-4b",
+        "qwen/qwen3-asr-1.7b",
+        "qwen/qwen3-asr-0.6b",
+        "xiaomi/xiaomi-ocr-0",
+        "ath-maas/ovisocr3",
+        "paddlepaddle/paddleocr-vl-1.6",
+        "z-ai/glm-ocr"
+      ],
+      "enforce": false,
+      "releases": [
+        {
+          "release": "qwen4-35b-a3b-cohost/2026-12-08",
+          "apps": [
+            {
+              "kms": "phala",
+              "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
+              "compose_hash": "e01e3424cbe948922fa476fe17352e34f1a800d4ac6c4af23c9b813233ce0143"
             }
           ]
         }
