@@ -295,11 +295,10 @@ def app_compose_fields(workload, app, compose, pre_launch_script):
     fields = merged_app_compose(workload, app)
     kms = KMS[app["kms"]]
     fields.update(docker_compose_file=compose)
-    if kms["on_chain"]:
-        # The KMS releases keys only to a compose hash its app contract allows, and a pre-launch script runs before
-        # anything is measured from host-supplied input, so an on-chain CVM runs without one.
+    if kms["on_chain"] or not before_0_6(workload["os_image"]["name"]):
+        # Cloud measures the KMS identity for v3 app-compose manifests.
         fields.update(key_provider="kms", key_provider_id=kms["root_ca_public_key"])
-    else:
+    if not kms["on_chain"]:
         fields.update(pre_launch_script=pre_launch_script)
     return fields
 

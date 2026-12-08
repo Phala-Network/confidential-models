@@ -164,8 +164,9 @@ class Policy(unittest.TestCase):
 class Kms(unittest.TestCase):
     WORKLOAD = {"app_compose": {"name": "", "public_logs": False, "secure_time": True, "allowed_envs": ["TOKEN"]}}
 
-    def fields(self, app):
-        return render.app_compose_fields(self.WORKLOAD, app, "services: {}\n", "#!/bin/sh\n")
+    def fields(self, app, os_image="dstack-0.6.7"):
+        workload = dict(self.WORKLOAD, os_image={"name": os_image})
+        return render.app_compose_fields(workload, app, "services: {}\n", "#!/bin/sh\n")
 
     def test_the_table_names_every_kms_the_cloud_offers(self):
         self.assertEqual(sorted(render.KMS), ["base", "eth", "fast-eth", "phala"])
@@ -186,11 +187,17 @@ class Kms(unittest.TestCase):
         self.assertEqual(dumped["key_provider"], "kms")
         self.assertNotIn("pre_launch_script", dumped)
 
-    def test_a_phala_kms_app_keeps_the_pinned_script_and_no_key_provider(self):
-        fields = self.fields(APP)
-        self.assertEqual(fields["pre_launch_script"], "#!/bin/sh\n")
-        self.assertNotIn("key_provider", fields)
-        self.assertNotIn("key_provider", json.loads(render.cloud_app_compose(fields)))
+    def test_a_phala_v3_manifest_measures_its_kms_and_pinned_script(self):
+        dumped = json.loads(render.cloud_app_compose(self.fields(APP)))
+        self.assertEqual(dumped["pre_launch_script"], "#!/bin/sh\n")
+        self.assertEqual(dumped["key_provider"], "kms")
+        self.assertEqual(dumped["key_provider_id"], render.KMS["phala"]["root_ca_public_key"])
+
+    def test_a_legacy_phala_manifest_keeps_its_original_fields(self):
+        dumped = json.loads(render.cloud_app_compose(self.fields(APP, "dstack-0.5.15"), legacy=True))
+        self.assertEqual(dumped["pre_launch_script"], "#!/bin/sh\n")
+        self.assertNotIn("key_provider", dumped)
+        self.assertNotIn("key_provider_id", dumped)
 
     def test_the_kms_fields_are_the_renderers_to_set(self):
         for field in render.RENDERER_FIELDS:
