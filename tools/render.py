@@ -17,6 +17,16 @@ the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
+    @WEIGHTS(NAME)@          /weights/<SHA-256 of the manifest>: the directory weight set NAME is published in
+    @WEIGHTS_REPOSITORY(NAME)@, @WEIGHTS_REVISION(NAME)@   the set's Hugging Face repository and commit
+and, each alone on a line inside a config's `content: |`, expanded to the file with the line's indentation:
+    @WEIGHTS_MANIFEST(NAME)@ the set's manifest
+    @WEIGHTS_SCRIPT(check)@, @WEIGHTS_SCRIPT(prepare)@   tools/check-weights.sh, tools/prepare-weights.sh ($ as $$)
+
+A workload may declare `weights`: per set, a Hugging Face repository, a commit and a manifest (`sha256sum` lines of
+the files the engine loads). Its template then pins weights only through these placeholders: a prepare service
+`prepare-weights-NAME` downloads the listed files and publishes the checked directory, and every service that loads
+it runs the check before its engine (see problems()).
 
 app-compose.<app_id>.json is, byte for byte, what Phala Cloud hashes for the same fields on the workload's dstack OS
 image. Its SHA-256 is the compose hash dstack measures into RTMR3. Phala Cloud writes an older form for OS images
@@ -74,7 +84,9 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|CONFIG_SHA256)(?:\(([A-Za-z0-9_.-]+)\))?@")
+PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|CONFIG_SHA256|WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)"
+                         r"(?:\(([A-Za-z0-9_.-]+)\))?@")
+BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
 IMAGE = re.compile(r"^\s*image:\s*(\S+)\s*$")
 IMAGE_REFERENCE = re.compile(r"^(?P<repository>[^@:]+(?::\d+/[^@:]+)?)(?::(?P<tag>[^@]+))?@(?P<digest>sha256:[0-9a-f]{64})$")
@@ -82,7 +94,13 @@ REVISION = re.compile(r"^\s*revision:\s*(?:&[A-Za-z0-9_-]+\s+)?\"?([^\"\s]+)\"?\
 ENV_REFERENCE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)")
 APP_ID = re.compile(r"[0-9a-f]{40}")
 WORKLOAD_KEYS = {"schema", "workload", "models", "os_image", "app_compose", "apps"}
-WORKLOAD_OPTIONAL_KEYS = {"pre_launch_script"}
+WORKLOAD_OPTIONAL_KEYS = {"pre_launch_script", "weights"}
+WEIGHTS_KEYS = {"repository", "revision", "manifest"}
+WEIGHTS_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
+HF_REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
+MANIFEST_LINE = re.compile(r"([0-9a-f]{64})  (\S+)")
+WEIGHTS_HOST = "/var/volatile/dstack/persistent/weights"
+WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
 APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose"}
 # app-compose fields the renderer sets: never written in workload.json.
@@ -190,12 +208,63 @@ def label(app):
     return f"{app['kms']}:{app['app_id']}"
 
 
-def render_compose(template, app):
-    """The app's Docker Compose text. Fails on a placeholder it does not know or cannot fill."""
+def manifest_paths(text, where):
+    """The paths of a weights manifest, after refusing one tools/check-weights.sh would refuse: each line 64 lowercase
+    hex, two spaces and a relative path without whitespace or . or .. components; paths distinct and sorted."""
+    if not text or not text.endswith("\n"):
+        raise RenderError(f"{where}: a manifest is non-empty and ends with a newline")
+    paths = []
+    for line in text[:-1].split("\n"):
+        match = MANIFEST_LINE.fullmatch(line)
+        if not match:
+            raise RenderError(f"{where}: {line[:80]!r} is not `<64 hex>  <path>`")
+        path = match.group(2)
+        if path.startswith("/") or any(part in (".", "..", "") for part in path.split("/")):
+            raise RenderError(f"{where}: {path!r} is not a plain relative path")
+        paths.append(path)
+    if paths != sorted(set(paths)):
+        raise RenderError(f"{where}: paths must be distinct and sorted")
+    return paths
+
+
+def expand_blocks(template, weights, root=ROOT):
+    """The template with each line holding only @WEIGHTS_MANIFEST(NAME)@ or @WEIGHTS_SCRIPT(KIND)@ replaced by that
+    file, indented like the line. A script's `$` is written `$$`, which Docker Compose reads back as `$`."""
+    out = []
+    for line in template.split("\n"):
+        match = BLOCK.match(line)
+        if not match:
+            out.append(line)
+            continue
+        kind, name = match["kind"], match["name"]
+        if kind == "WEIGHTS_MANIFEST":
+            if name not in weights:
+                raise RenderError(f"@WEIGHTS_MANIFEST({name})@: no weight set {name!r} in workload.json")
+            text = weights[name]["text"]
+        else:
+            if name not in WEIGHTS_SCRIPTS:
+                raise RenderError(f"@WEIGHTS_SCRIPT({name})@: one of {sorted(WEIGHTS_SCRIPTS)}")
+            text = (Path(root) / "tools" / WEIGHTS_SCRIPTS[name]).read_text().replace("$", "$$")
+        out += [(match["indent"] + body) if body else "" for body in text.rstrip("\n").split("\n")]
+    return "\n".join(out)
+
+
+def render_compose(template, app, weights=None, root=ROOT):
+    """The app's Docker Compose text. Fails on a placeholder it does not know or cannot fill. `weights` is
+    {name: {repository, revision, digest, text}} from workload.json and its manifests."""
+    weights = weights or {}
+    template = expand_blocks(template, weights, root)
+
     def plain(match):
         kind, argument = match.groups()
         if kind == "CONFIG_SHA256":
             return match.group(0)
+        if kind.startswith("WEIGHTS"):
+            if argument not in weights:
+                raise RenderError(f"{match.group(0)}: no weight set {argument!r} in workload.json")
+            item = weights[argument]
+            return {"WEIGHTS": f"/weights/{item['digest']}", "WEIGHTS_REPOSITORY": item["repository"],
+                    "WEIGHTS_REVISION": item["revision"]}[kind]
         if argument:
             raise RenderError(f"{match.group(0)} takes no argument")
         if kind == "DOMAIN":
@@ -247,6 +316,19 @@ def load_workload(name, root=ROOT):
     return workload, template, text
 
 
+def load_weights(workload, root=ROOT):
+    """{name: {repository, revision, manifest, text, digest, paths}} of the workload's weight sets."""
+    out = {}
+    for name, item in (workload.get("weights") or {}).items():
+        path = Path(root) / "workloads" / workload["workload"] / item["manifest"]
+        try:
+            text = path.read_text()
+        except FileNotFoundError:
+            raise RenderError(f"weights {name}: {item['manifest']} not found") from None
+        out[name] = dict(item, text=text, digest=sha256(text), paths=manifest_paths(text, f"weights {name}"))
+    return out
+
+
 def check_workload(workload):
     """Refuse a workload.json that is not workload/v1: unknown or missing keys, and apps that are not distinct."""
     if workload.get("schema") != WORKLOAD_SCHEMA:
@@ -257,6 +339,20 @@ def check_workload(workload):
                           f"{sorted(WORKLOAD_OPTIONAL_KEYS)}; it has {sorted(keys)}")
     if not isinstance(workload["app_compose"], dict):
         raise RenderError("app_compose must be an object")
+    weights = workload.get("weights", {})
+    if "weights" in workload and (not isinstance(weights, dict) or not weights):
+        raise RenderError("weights must be a non-empty object")
+    for name, item in weights.items():
+        if not WEIGHTS_NAME.fullmatch(name):
+            raise RenderError(f"weights {name!r}: names are lowercase letters, digits and -")
+        if not isinstance(item, dict) or set(item) != WEIGHTS_KEYS:
+            raise RenderError(f"weights {name}: keys must be {sorted(WEIGHTS_KEYS)}")
+        if not HF_REPOSITORY.fullmatch(item["repository"]):
+            raise RenderError(f"weights {name}: repository must be a Hugging Face owner/name")
+        if not re.fullmatch(r"[0-9a-f]{40}", item["revision"]):
+            raise RenderError(f"weights {name}: revision must be a 40-hex commit")
+        if item["manifest"] != f"weights/{name}.sha256":
+            raise RenderError(f"weights {name}: manifest must be weights/{name}.sha256")
     apps = workload["apps"]
     if not isinstance(apps, list) or not apps:
         raise RenderError("apps must be a non-empty list")
@@ -306,13 +402,72 @@ def app_compose_fields(workload, app, compose, pre_launch_script):
 def render(name, root=ROOT):
     """[(app, compose text, app-compose bytes, compose hash)] for every app of the workload."""
     workload, template, pre_launch_script = load_workload(name, root)
+    weights = load_weights(workload, root)
     out = []
     for app in workload["apps"]:
-        compose = render_compose(template, app)
+        compose = render_compose(template, app, weights, root)
         app_compose = cloud_app_compose(app_compose_fields(workload, app, compose, pre_launch_script),
                                         legacy=before_0_6(workload["os_image"]["name"]))
         out.append((app, compose, app_compose, sha256(app_compose)))
     return workload, out
+
+
+def service_blocks(compose):
+    """{service name: its lines as text} under the top-level `services:`."""
+    blocks, name, lines = {}, None, compose.split("\n")
+    if "services:" not in lines:
+        return blocks
+    for line in lines[lines.index("services:") + 1:]:
+        if line and not line.startswith(" "):
+            break
+        found = re.fullmatch(r"  ([A-Za-z0-9_.-]+):", line)
+        if found:
+            name = found.group(1)
+            blocks[name] = ""
+        elif name:
+            blocks[name] += line + "\n"
+    return blocks
+
+
+def weights_problems(name, compose, weights):
+    """What breaks the weights rules in one app's compose, as sentences."""
+    found = []
+    services = service_blocks(compose)
+    mount = re.compile(re.escape(WEIGHTS_HOST) + r"(/\S*)?:(\S+)")
+    for service, text in services.items():
+        for match in mount.finditer(text):
+            writable = not match.group(2).endswith(":ro")
+            prepares = service.removeprefix("prepare-weights-") in weights and service.startswith("prepare-weights-")
+            if writable and not prepares:
+                found.append(f"{name}: {service} mounts {WEIGHTS_HOST} writable; only prepare-weights-<set> may")
+            if prepares and (match.group(1) or match.group(2) != "/weights"):
+                found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/weights")
+    for set_name, item in weights.items():
+        directory = f"/weights/{item['digest']}"
+        prepare = services.get(f"prepare-weights-{set_name}")
+        if prepare is None:
+            found.append(f"{name}: weights {set_name} has no prepare-weights-{set_name} service")
+        elif "/etc/weights/prepare.sh" not in prepare or f"/etc/weights/{set_name}.sha256" not in prepare:
+            found.append(f"{name}: prepare-weights-{set_name} must run /etc/weights/prepare.sh on /etc/weights/{set_name}.sha256")
+        try:
+            if config_content(compose, f"weights-{set_name}") != item["text"]:
+                found.append(f"{name}: config weights-{set_name} is not the manifest {item['manifest']}")
+        except RenderError:
+            found.append(f"{name}: no config weights-{set_name} holding @WEIGHTS_MANIFEST({set_name})@")
+        users = [service for service, text in services.items()
+                 if directory in text and not service.startswith("prepare-weights-")]
+        if not users:
+            found.append(f"{name}: no service loads weights {set_name} ({directory})")
+        check = f"sh /etc/weights/check.sh /etc/weights/{set_name}.sha256 {directory} &&"
+        for service in users:
+            text = services[service]
+            if check not in text or "exec " not in text.split(check, 1)[1].split("\n", 1)[0]:
+                found.append(f"{name}: {service} loads {directory} without `{check} exec …` in its entrypoint")
+            if f"{WEIGHTS_HOST}:/weights:ro" not in text:
+                found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/weights:ro")
+            if "HF_HUB_OFFLINE" not in text:
+                found.append(f"{name}: {service} must set HF_HUB_OFFLINE")
+    return found
 
 
 def images(compose):
@@ -349,9 +504,10 @@ def revisions(compose):
     return [match.group(1) for line in compose.split("\n") if (match := REVISION.match(line))]
 
 
-def problems(workload, rendered, policy):
+def problems(workload, rendered, policy, root=ROOT):
     """What the static policy refuses, as sentences. Empty when the workload passes."""
     found = []
+    weights = load_weights(workload, root)
     allowed_repositories = set(policy["images"])
     for app, compose, _, _ in rendered:
         name = label(app)
@@ -379,7 +535,12 @@ def problems(workload, rendered, policy):
             elif normalized_repository(match["repository"]) not in allowed_repositories:
                 found.append(f"{name}: image repository {normalized_repository(match['repository'])} is not allowed")
         pins = revisions(compose)
-        if not pins:
+        if weights:
+            # A workload that declares its weights pins revisions there, once.
+            if pins:
+                found.append(f"{name}: `revision:` lines in a workload that declares weights; use @WEIGHTS_REVISION(set)@")
+            found += weights_problems(name, compose, weights)
+        elif not pins:
             found.append(f"{name}: no model revision is pinned")
         for revision in pins:
             if not re.fullmatch(r"[0-9a-f]{40}", revision):
@@ -422,12 +583,41 @@ def measurements(name, release, commit, root=ROOT):
         "os": workload["os_image"],
         "pre_launch_script_sha256": (workload.get("pre_launch_script") or {}).get("sha256"),
         "images": listed,
-        "model_revisions": revisions(first),
+        **weights_record(workload, rendered, root),
         "apps": [{"app_id": app["app_id"], "domains": app["domains"],
                   "allowed_envs": list(merged_app_compose(workload, app).get("allowed_envs", [])),
                   "kms": kms_record(app["kms"]), "compose_hash": digest}
                  for app, _, _, digest in rendered],
     }
+
+
+def weights_record(workload, rendered, root=ROOT):
+    """`weights` for a workload that declares them, after checking every app's compose embeds each manifest as
+    written; otherwise `model_revisions` as the template pins them."""
+    weights = load_weights(workload, root)
+    if not weights:
+        return {"model_revisions": revisions(rendered[0][1])}
+    for app, compose, _, _ in rendered:
+        for name, item in weights.items():
+            if config_content(compose, f"weights-{name}") != item["text"]:
+                raise RenderError(f"{label(app)}: config weights-{name} is not the manifest {item['manifest']}")
+    return {"weights": {name: {"repository": item["repository"], "revision": item["revision"],
+                               "manifest": f"weights.{name}.sha256", "manifest_sha256": item["digest"]}
+                        for name, item in sorted(weights.items())}}
+
+
+def check_release(directory, measured):
+    """Refuse a release directory whose manifest assets, or the manifests embedded in its app-compose files, differ
+    from what measurements.json states."""
+    for name, item in (measured.get("weights") or {}).items():
+        asset = Path(directory) / item["manifest"]
+        text = asset.read_text()
+        if sha256(text) != item["manifest_sha256"]:
+            raise RenderError(f"{asset.name} does not have the SHA-256 measurements.json states")
+        for app in measured["apps"]:
+            document = json.loads((Path(directory) / f"app-compose.{app['app_id']}.json").read_text())
+            if config_content(document["docker_compose_file"], f"weights-{name}") != text:
+                raise RenderError(f"app-compose.{app['app_id']}.json does not embed {asset.name}")
 
 
 def kms_record(name):
@@ -452,7 +642,15 @@ def release_notes(measured):
         built = image.get("provenance")
         source = f"{built['repository']} at `{built['ref']}`, attested" if built else "digest pinned only"
         lines.append(f"| {image['repository']} | {image['tag']} | `{image['digest']}` | {source} |")
-    lines += ["", "Model revisions: " + ", ".join(f"`{revision}`" for revision in measured["model_revisions"]), ""]
+    if measured.get("weights"):
+        lines += ["", "| Weights | Repository | Revision | Manifest | Manifest SHA-256 |", "| --- | --- | --- | --- | --- |"]
+        lines += [f"| {name} | {item['repository']} | `{item['revision']}` | {item['manifest']} | `{item['manifest_sha256']}` |"
+                  for name, item in measured["weights"].items()]
+        lines += ["", "Each manifest lists the SHA-256 of every weight file; the serving container checks the model "
+                  "directory against it on every start, before the engine runs. This release lists `weights` in place of "
+                  "`model_revisions`.", ""]
+    else:
+        lines += ["", "Model revisions: " + ", ".join(f"`{revision}`" for revision in measured["model_revisions"]), ""]
     owners = sorted({(app["kms"]["name"], app["kms"]["app_owner"]) for app in measured["apps"] if app["kms"]["on_chain"]})
     if owners:
         lines += ["On an on-chain KMS an app's CVM boots with a compose hash only after the app owner allows it on the "
@@ -487,8 +685,11 @@ def main(argv=None):
                 raise RenderError(f"--release must be {args.workload}/YYYY-MM-DD[-N]")
             if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
                 raise RenderError("--commit must be a 40-hex commit")
-            text = json.dumps(measurements(args.workload, args.release, args.commit), indent=2, ensure_ascii=False) + "\n"
+            measured = measurements(args.workload, args.release, args.commit)
+            text = json.dumps(measured, indent=2, ensure_ascii=False) + "\n"
             if args.out:
+                # Next to the assets `render --out` wrote: the three copies of each manifest must agree.
+                check_release(args.out.parent, measured)
                 args.out.write_text(text)
             else:
                 sys.stdout.write(text)
@@ -504,6 +705,8 @@ def main(argv=None):
                 (out / f"docker-compose.{app['app_id']}.yaml").write_text(compose)
                 (out / f"app-compose.{app['app_id']}.json").write_bytes(app_compose)
                 print(f"{app['app_id']}\t{digest}")
+            for name, item in load_weights(workload).items():
+                (out / f"weights.{name}.sha256").write_text(item["text"])
         else:
             policy = json.loads((ROOT / "tools" / "policy.json").read_text())
             found = problems(workload, rendered, policy)

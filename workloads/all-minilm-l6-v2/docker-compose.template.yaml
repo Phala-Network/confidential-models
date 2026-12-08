@@ -2,6 +2,8 @@
 # dstack-ingress terminates TLS for the domain inside the CVM. vllm-proxy binds that certificate's public key
 # (TLS_CERT_PATH) into the attestation report. HAProxy requires the bearer token on every path except GET /health,
 # sends /v1/attestation/report to vllm-proxy and everything else to the embedding server.
+# prepare-weights-minilm downloads the files workload.json's manifest lists and publishes them, checked, as
+# /weights/<manifest SHA-256>; the embedding server checks that directory again on every start, then loads it offline.
 
 x-domain: &domain @DOMAIN@
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
@@ -10,10 +12,6 @@ x-tei-image: &tei-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
 x-proxy-image: &proxy-image ghcr.io/dstack-tee/vllm-proxy:v0.2.22@sha256:01770dcca4e6bee5c386bfe875ded111a81e38052298977e783710978f116b39
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.9-alpine@sha256:ffa84b4c5b27c1d120340a90d2c1f4aa67c0fe4751903863d7253ef6249d4947
-
-x-model:
-  repository: &model-repository sentence-transformers/all-MiniLM-L6-v2
-  revision: &model-revision "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 
 x-logging: &logging
   driver: json-file
@@ -49,13 +47,52 @@ services:
       - evidences:/evidences
     logging: *logging
 
+  prepare-weights-minilm:
+    image: *tei-image
+    container_name: prepare-weights-minilm
+    restart: "no"
+    labels:
+      config-sha256-weights-minilm: "@CONFIG_SHA256(weights-minilm)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, minilm, "@WEIGHTS_REPOSITORY(minilm)@", "@WEIGHTS_REVISION(minilm)@",
+                 /etc/weights/minilm.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/weights:/weights
+    configs:
+      - source: weights-minilm
+        target: /etc/weights/minilm.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
   tei-embedding:
     image: *tei-image
     container_name: all-minilm-l6-v2
     restart: unless-stopped
-    command: [--model-id, *model-repository, --revision, *model-revision, --port, "8080"]
+    depends_on:
+      prepare-weights-minilm:
+        condition: service_completed_successfully
+    labels:
+      config-sha256-weights-minilm: "@CONFIG_SHA256(weights-minilm)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    # The check runs on every start, so a restarted engine never loads a directory that changed.
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/minilm.sha256 @WEIGHTS(minilm)@ && exec text-embeddings-router "$$@"',
+                 tei-embedding]
+    # The API keeps answering with the repository name, not the local path.
+    command: [--model-id, "@WEIGHTS(minilm)@", --served-model-name, sentence-transformers/all-MiniLM-L6-v2, --port, "8080"]
+    environment:
+      HF_HUB_OFFLINE: "1"
     volumes:
-      - /var/volatile/dstack/persistent/.cache/huggingface:/data
+      - /var/volatile/dstack/persistent/weights:/weights:ro
+    configs:
+      - source: weights-minilm
+        target: /etc/weights/minilm.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
     logging: *logging
 
   vllm-proxy:
@@ -105,7 +142,19 @@ volumes:
   cert-data: {}
   evidences: {}
 
+networks:
+  weights-egress: {}
+
 configs:
+  weights-minilm:
+    content: |
+      @WEIGHTS_MANIFEST(minilm)@
+  weights-check:
+    content: |
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
+    content: |
+      @WEIGHTS_SCRIPT(prepare)@
   haproxy-config:
     content: |
       global

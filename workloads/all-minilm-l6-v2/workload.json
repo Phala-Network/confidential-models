@@ -8,6 +8,13 @@
     "name": "dstack-0.6.7",
     "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
   },
+  "weights": {
+    "minilm": {
+      "repository": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "manifest": "weights/minilm.sha256"
+    }
+  },
   "app_compose": {
     "name": "",
     "features": [
