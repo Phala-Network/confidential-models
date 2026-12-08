@@ -437,15 +437,20 @@ def service_blocks(compose):
     return blocks
 
 
-def config_problems(name, service, text, configs):
-    """What is missing for SERVICE to read each (config, target) in CONFIGS: the mount and the label that puts
-    the config's SHA-256 in the measured compose."""
+def config_problems(name, compose, service, text, configs):
+    """What is missing for SERVICE to read each (config, target) in CONFIGS: the mount, and the label that puts
+    the config's SHA-256 in the measured compose, with that SHA-256 as its value."""
     found = []
     for source, target in configs:
         if not re.search(rf"^ +- source: {re.escape(source)}\n +target: {re.escape(target)}$", text, re.M):
             found.append(f"{name}: {service} must mount config {source} at {target}")
-        if not re.search(rf"^ +config-sha256-{re.escape(source)}: ", text, re.M):
-            found.append(f"{name}: {service} must carry the label config-sha256-{source}")
+        label_value = re.search(rf"^ +config-sha256-{re.escape(source)}: \"?([0-9a-f]*)\"?$", text, re.M)
+        try:
+            want = sha256(config_content(compose, source))
+        except RenderError:
+            want = None
+        if not label_value or label_value.group(1) != want:
+            found.append(f"{name}: {service} must carry the label config-sha256-{source} with that config's SHA-256")
     return found
 
 
@@ -488,7 +493,7 @@ def weights_problems(name, compose, weights, root=ROOT):
             found.append(f"{name}: prepare-weights-{set_name} must run /etc/weights/prepare.sh on "
                          f"/etc/weights/{set_name}.sha256 with {WEIGHTS_HOST}:/hub")
         if prepare is not None:
-            found += config_problems(name, f"prepare-weights-{set_name}", prepare, [
+            found += config_problems(name, compose, f"prepare-weights-{set_name}", prepare, [
                 (f"weights-{set_name}", f"/etc/weights/{set_name}.sha256"),
                 ("weights-check", "/etc/weights/check.sh"), ("weights-prepare", "/etc/weights/prepare.sh")])
         try:
@@ -509,7 +514,7 @@ def weights_problems(name, compose, weights, root=ROOT):
                 found.append(f"{name}: {service} must mount {WEIGHTS_HOST}:/hub:ro")
             if "HF_HUB_OFFLINE" not in text:
                 found.append(f"{name}: {service} must set HF_HUB_OFFLINE")
-            found += config_problems(name, service, text, [
+            found += config_problems(name, compose, service, text, [
                 (f"weights-{set_name}", f"/etc/weights/{set_name}.sha256"), ("weights-check", "/etc/weights/check.sh")])
     return found
 

@@ -476,6 +476,9 @@ class Weights(unittest.TestCase):
             "no prepare-weights-m": WEIGHTS_TEMPLATE.replace("prepare-weights-m:", "fetch-m:"),
             "engine must mount config weights-check at /etc/weights/check.sh":
                 WEIGHTS_TEMPLATE.replace("        target: /etc/weights/check.sh\nconfigs:", "        target: /tmp/check.sh\nconfigs:"),
+            "engine must carry the label config-sha256-weights-m with that config's SHA-256":
+                WEIGHTS_TEMPLATE.replace('weights-m: "@CONFIG_SHA256(weights-m)@"\n      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"\n    entrypoint: [sh, -ec',
+                                         'weights-m: "@CONFIG_SHA256(weights-check)@"\n      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"\n    entrypoint: [sh, -ec'),
             "engine must carry the label config-sha256-weights-check":
                 WEIGHTS_TEMPLATE.replace('      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"\n    entrypoint: [sh, -ec', "    entrypoint: [sh, -ec"),
             "prepare-weights-m must mount config weights-prepare at /etc/weights/prepare.sh":

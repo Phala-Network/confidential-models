@@ -31,7 +31,12 @@ sh "$check" "$manifest"
 model=$hub/models--$(printf '%s' "$repository" | sed 's|/|--|g')
 snapshot=$model/snapshots/$revision
 digest=$(sha256sum "$manifest" | cut -d' ' -f1)
-mkdir -p "$model/blobs" "$model/snapshots" "$model/refs"
+# Write only inside this model's own directory: refuse a link on the way to it or in it before writing anything.
+[ "$(cd "$hub" 2>/dev/null && pwd -P)" = "$hub" ] || fail "$hub must be a directory reached without links"
+for directory in "$model" "$model/blobs" "$model/snapshots" "$model/refs"; do
+  [ ! -L "$directory" ] || fail "$directory must not be a link"
+  [ -d "$directory" ] || mkdir "$directory"
+done
 # A repo's revisions share blobs. Serialize its writers, including retries after a CVM restart.
 exec 9<"$model"
 flock -x 9

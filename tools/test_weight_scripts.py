@@ -148,6 +148,7 @@ class Scripts(unittest.TestCase):
         self.assertNotEqual(checked.returncode, 0)
         self.assertIn("does not match", checked.stderr)
         self.hub.rename(self.tmp / "original-hub")  # a replacement CVM starts with an empty cache
+        self.hub.mkdir()
         self.assertIn("weights published", self.prepare().stdout)
         self.assertEqual(self.check().returncode, 0)
         self.assertEqual(len(self.requests()), 4)
@@ -189,6 +190,31 @@ class Scripts(unittest.TestCase):
                 (self.model / name).unlink()
                 moved.rename(self.model / name)
         self.assertEqual(self.check().returncode, 0)
+
+    def test_prepare_writes_nothing_through_a_link_to_or_in_the_model_directory(self):
+        self.prepare()
+        elsewhere = self.tmp / "elsewhere"
+        for name in ("", "refs", "snapshots", "blobs"):
+            with self.subTest(directory=name or "model"):
+                linked = self.model / name if name else self.model
+                linked.rename(elsewhere)
+                linked.symlink_to(elsewhere, target_is_directory=True)
+                (elsewhere / "marker").write_bytes(b"keep")
+                before = sorted(str(path) for path in elsewhere.rglob("*"))
+                result = self.prepare()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("must not be a link", result.stderr)
+                self.assertEqual(sorted(str(path) for path in elsewhere.rglob("*")), before)
+                (elsewhere / "marker").unlink()
+                linked.unlink()
+                elsewhere.rename(linked)
+        self.hub.rename(elsewhere)
+        self.hub.symlink_to(elsewhere, target_is_directory=True)
+        self.assertIn("reached without links", self.prepare().stderr)
+        self.hub.unlink()
+        elsewhere.rename(self.hub)
+        self.assertIn("weights ready", self.prepare().stdout)
+        self.assertEqual(len(self.requests()), 2)
 
     def test_missing_blobs_download_in_parallel_and_a_shared_blob_downloads_once(self):
         files = {f"part-{i}.bin": b"%d" % i * 100 for i in range(12)} | {"copy.bin": b"0" * 100}
