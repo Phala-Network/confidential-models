@@ -44,7 +44,8 @@ and with them their disk encryption and TLS key, only if the compose hash is acc
   from the chain. The KMS reads the chain at the block tag listed (`finalized`, or `latest` for `fast-eth`). The
   rendered app-compose names the KMS (`key_provider`, `key_provider_id`), and the app runs no pre-launch script.
 - **Phala KMS** (`phala`), off-chain. It gives keys to any CVM of the app; which compose runs is up to whoever
-  deploys it. These apps run the workload's pinned pre-launch script. Apps are moving from it to an on-chain KMS.
+  deploys it. These apps run the workload's pinned pre-launch script. The v3 app-compose also names the
+  Phala KMS (`key_provider`, `key_provider_id`). Apps are moving from it to an on-chain KMS.
 
 Changing an app's KMS is a new app with a new app ID. During a move a workload lists the old app and the new one,
 and a release covers both.
