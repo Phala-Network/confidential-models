@@ -19,7 +19,7 @@
       "kms_contract": "0xd343a3f5593b93D8056aB5D60c433622d7D65a80",
       "root_ca_public_key": "3059301306072a8648ce3d020106082a8648ce3d03010703420004daad2c8833eae6d5912fdc9b1d088caa771120fab387a019acced35f40951561a97621078a66008aaa15c51420086960be14b24dc326b5c012038fdd68812710",
       "block_tag": "finalized",
-      "app_owner": "0x5A257d1C7a65a36EC5762A2dd493fe7C1AeeaD14"
+      "app_owner": null
     },
     "fast-eth": {
       "on_chain": true,
