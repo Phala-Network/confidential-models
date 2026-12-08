@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 5,
+  "sequence": 6,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -42,6 +42,16 @@
               "kms": "phala",
               "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
               "compose_hash": "e01e3424cbe948922fa476fe17352e34f1a800d4ac6c4af23c9b813233ce0143"
+            }
+          ]
+        },
+        {
+          "release": "qwen4-35b-a3b-cohost/2026-12-08-2",
+          "apps": [
+            {
+              "kms": "phala",
+              "app_id": "7be05691d07c65cda15e428d0dfcde5f6498dd9f",
+              "compose_hash": "d7da032cb24bbcb3ecd997e53e51fac9bbdce4c05580ef9a5a5a8f7d0a9b6195"
             }
           ]
         }
