@@ -2316,7 +2316,9 @@ configs:
           acl allow_3 path /v1/models
           acl allow_4 path /v1/attestation/report
           acl allow_5 path /health
-          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2 or allow_3 or allow_4 or allow_5
+          acl is_metrics path /v1/metrics
+          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2 or allow_3 or allow_4 or allow_5 or is_metrics
+          http-request set-path /pig/metrics if is_metrics
           default_backend kev_backend
 
       backend kev_backend
@@ -2332,7 +2334,8 @@ configs:
           acl allow_0 path /v1/audio/transcriptions
           acl allow_1 path /v1/models
           acl allow_2 path /v1/attestation/report
-          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2
+          acl allow_3 path /v1/metrics
+          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2 or allow_3
           default_backend asr17_backend
 
       backend asr17_backend
@@ -2348,7 +2351,8 @@ configs:
           acl allow_0 path /v1/audio/transcriptions
           acl allow_1 path /v1/models
           acl allow_2 path /v1/attestation/report
-          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2
+          acl allow_3 path /v1/metrics
+          http-request deny deny_status 404 unless allow_0 or allow_1 or allow_2 or allow_3
           default_backend asr06_backend
 
       backend asr06_backend
