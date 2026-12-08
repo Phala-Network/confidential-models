@@ -60,6 +60,18 @@
         "source_id": "9b76c825ea1b93747c6084cfd8470a44",
         "cvm_name": "deepseek-v4-1-flash-1017-usw16-fast-a"
       }
+    },
+    {
+      "kms": "fast-eth",
+      "app_id": "30758576b6a7a5eb9b749c2a8c4f7448a1a80121",
+      "domains": [
+        "deepseek-v4-1-flash-1017-b.usw16-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw16.phala.network",
+      "loki": {
+        "source_id": "a019150b113f013246854b6aed9c8aba",
+        "cvm_name": "deepseek-v4-1-flash-1017-usw16-fast-b"
+      }
     }
   ]
 }
