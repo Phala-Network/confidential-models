@@ -8,6 +8,13 @@
         "compose_hash": "412d9f51c01513f8a0367592f012d03efa9911bc88ada1f9152c15e2f8461611"
       }
     ],
+    "deepseek-v4-1-flash-1017": [
+      {
+        "kms": "fast-eth",
+        "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
+        "compose_hash": "aaa635c68504c73a63a027bfb09c9887d747870b375c9bc9e490d79629b0468e"
+      }
+    ],
     "qwen4-35b-a3b-cohost": [
       {
         "kms": "fast-eth",

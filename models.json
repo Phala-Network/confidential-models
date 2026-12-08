@@ -2,8 +2,10 @@
   "schema": "models/v1",
   "models": {
     "ath-maas/ovisocr3": ["qwen4-35b-a3b-cohost"],
+    "deepseek/deepseek-v4.1-flash-1017": ["deepseek-v4-1-flash-1017"],
     "jaredpalmer/kev-4b": ["qwen4-35b-a3b-cohost"],
     "paddlepaddle/paddleocr-vl-1.6": ["qwen4-35b-a3b-cohost"],
+    "phala/deepseek-v4.1-flash-1017-uncensored": ["deepseek-v4-1-flash-1017"],
     "phala/qwen4-35b-a3b-uncensored": ["qwen4-35b-a3b-cohost"],
     "qwen/qwen-2.5-7b-instruct": ["qwen4-35b-a3b-cohost"],
     "qwen/qwen3-asr-0.6b": ["qwen4-35b-a3b-cohost"],
