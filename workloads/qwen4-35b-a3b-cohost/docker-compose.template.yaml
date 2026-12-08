@@ -1445,7 +1445,7 @@ services:
       "--max-num-batched-tokens", "8192",
       "--limit-mm-per-prompt", "{\"image\":1,\"video\":0}",
       "--mm-processor-kwargs", "{\"size\":{\"longest_edge\":8388608,\"shortest_edge\":12544}}",
-      "--gpu-memory-utilization", "0.04",
+      "--gpu-memory-utilization", "0.02",
       "--kv-cache-memory-bytes", "1610612736",
       "--speculative-config", "{\"method\":\"mtp\",\"num_speculative_tokens\":1}",
     ]
