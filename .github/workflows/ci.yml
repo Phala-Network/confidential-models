@@ -35,6 +35,21 @@ jobs:
             python3 tools/render.py render "$workload" --out rendered
           done
 
+      - name: Weight manifests against Hugging Face
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # Rebuild a declared manifest from Hugging Face when it, its workload.json or the tool changed; on main, all.
+          changed="$(if [ -n "$BASE_SHA" ]; then git diff --name-only "$BASE_SHA"...HEAD; else echo tools/weights.py; fi)"
+          for directory in workloads/*/; do
+            workload="$(basename "$directory")"
+            ls "$directory"weights/*.sha256 >/dev/null 2>&1 || continue
+            if printf '%s\n' "$changed" | grep -qE "^(tools/weights\.py|workloads/$workload/(weights/|workload\.json))"; then
+              python3 tools/weights.py check "$workload"
+            fi
+          done
+
       - name: Image build provenance
         env:
           GH_TOKEN: ${{ github.token }}

@@ -10,11 +10,14 @@ every compose hash from a checkout.
 | Path | Contents |
 | --- | --- |
 | `workloads/<workload>/docker-compose.template.yaml` | What every CVM of the workload runs: image digests, model revisions, launch arguments. |
-| `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, and the apps. |
+| `workloads/<workload>/workload.json` | The settings dstack measures with the compose, the OS image, the models served, the apps, and, where declared, the weight sets: Hugging Face repository, commit and manifest. |
+| `workloads/<workload>/weights/<set>.sha256` | A weight set's manifest: `sha256sum` lines of the files its engine loads. |
 | `accepted-releases.json` | The releases that are accepted now, per workload, with the compose hash of each app. |
 | `models.json` | Model ID to the workloads that serve it, sorted by name. A model can be served by several workloads, for example one per GPU type. |
 | `pre-launch/` | The Phala Cloud pre-launch scripts the workloads pin, by version. |
 | `tools/render.py` | Renders each app's compose and app-compose, and computes the compose hash. |
+| `tools/weights.py` | Builds a weight manifest from Hugging Face, and checks a workload's manifests against it. |
+| `tools/check-weights.sh`, `tools/prepare-weights.sh` | Run in the CVM: check a weight directory against its manifest; download, check and publish it. |
 | `tools/provenance.py` | Verifies the build attestations of the images that have one. |
 | `tools/policy.json` | What the checks allow: image repositories and the provenance each must carry, environment variable names, required settings. |
 | `tools/cosign.py` | The check a Safe owner runs before co-signing a compose hash proposal. |
@@ -86,9 +89,15 @@ compose hash.
 
 A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
 
-- `measurements.json` (`workload-measurements/v1`): every app's compose hash, the image digests, the model
-  revisions, the OS image and each app's KMS;
-- `app-compose.<app_id>.json` and `docker-compose.<app_id>.yaml` for each app.
+- `measurements.json` (`workload-measurements/v1`): every app's compose hash, the image digests, the OS image,
+  each app's KMS, and either `weights` (per set: `repository`, `revision`, `manifest`, the name of the manifest
+  asset, and `manifest_sha256`, the SHA-256 of that asset's bytes) for a workload that declares its weights, or
+  `model_revisions` (the bare revisions its template pins) for one that does not;
+- `app-compose.<app_id>.json` and `docker-compose.<app_id>.yaml` for each app;
+- `weights.<set>.sha256` for each declared weight set. Before signing, the release workflow checks that each
+  equals the manifest embedded in every app-compose and has the SHA-256 `measurements.json` states.
+
+`manifest_sha256` names a weight set's files; `compose_hash` names a whole app-compose, which embeds the manifest.
 
 `release.yml` is started by hand on `main`; it tags the commit and starts `release-publish.yml` on the tag, which
 renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
@@ -131,6 +140,13 @@ repository renders for that app.
 - every image we or dstack build carries a verified build attestation from the repository (matched by name and by number) and workflow that
   `tools/policy.json` names, made on a GitHub-hosted runner at a tag; other third-party images are digest pins only;
 - every model revision is a full 40-hex commit;
+- a workload that declares weights pins them only through `@WEIGHTS…@` placeholders, with no `revision:` lines; each
+  manifest line is `<64 hex>  <relative path>` without whitespace or `.` or `..` components; only
+  `prepare-weights-<set>` mounts the weight directory writable; and every service that loads a set mounts it
+  read-only, sets `HF_HUB_OFFLINE`, and runs `sh /etc/weights/check.sh … && exec …` in its entrypoint, so the check
+  runs on every start;
+- a declared manifest equals what Hugging Face holds at that commit (`tools/weights.py check`, in CI when a manifest,
+  a `workload.json` or the tool changes);
 - an app's `allowed_envs` holds no name that grants access (such as SSH keys) and none the compose never reads;
 - secure time is on, logs are not public, attestation data is public, and a pre-launch script, if a workload uses
   one, is pinned by hash;
@@ -144,8 +160,12 @@ A pull request's summary lists the compose hash of every app before and after th
 ## Limits
 
 - Sealed environment variables are not measured. Only their names are (`allowed_envs`).
-- Model weights are pinned by Hugging Face revision in the measured compose; they are not hash-verified by the
-  platform. Where a workload verifies file hashes itself, the hashes are in its compose.
+- For a workload that declares its weights, the serving container checks every listed file's SHA-256 on every
+  start, and loads only that directory. The content of a revision is as Hugging Face holds it. A privileged
+  container is not bound by the read-only mount, and what an earlier release of the same app left on its
+  persistent disk is trusted.
+- A workload that does not declare its weights pins them by Hugging Face revision only; where its compose verifies
+  file hashes itself, the hashes are in its compose.
 - Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's
   `measurements.json` records, per image, the repository, workflow, ref and commit of a verified build
   attestation, or `null`. Today only `dstack-ingress` has one; the images Phala builds (`sglang`,

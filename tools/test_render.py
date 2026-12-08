@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -293,7 +294,9 @@ class Workloads(unittest.TestCase):
     def test_a_changed_pre_launch_script_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             name = self.names()[0]
-            for relative in (f"workloads/{name}/workload.json", f"workloads/{name}/docker-compose.template.yaml"):
+            manifests = [str(path.relative_to(ROOT)) for path in (ROOT / "workloads" / name).glob("weights/*.sha256")]
+            for relative in (f"workloads/{name}/workload.json", f"workloads/{name}/docker-compose.template.yaml",
+                             "tools/check-weights.sh", "tools/prepare-weights.sh", *manifests):
                 (Path(tmp) / relative).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / relative).write_text((ROOT / relative).read_text())
             # Pin a script, then change it.
@@ -350,6 +353,129 @@ class CommandLine(unittest.TestCase):
         name = Workloads().names()[0]
         self.assertEqual(render.main(["measurements", name, "--release", f"{name}/v1.0.0", "--commit", "c" * 40]), 1)
         self.assertEqual(render.main(["measurements", name, "--release", f"{name}/2026-12-01", "--commit", "main"]), 1)
+
+
+MANIFEST = "".join(f"{c * 64}  {path}\n" for c, path in (("1", "config.json"), ("2", "onnx/model.onnx")))
+WEIGHTS_TEMPLATE = """x-image: &image ghcr.io/phala-network/sglang:v1@sha256:%s
+services:
+  prepare-weights-m:
+    image: *image
+    labels:
+      config-sha256-weights-m: "@CONFIG_SHA256(weights-m)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, m, "@WEIGHTS_REPOSITORY(m)@", "@WEIGHTS_REVISION(m)@", /etc/weights/m.sha256]
+    volumes:
+      - /var/volatile/dstack/persistent/weights:/weights
+  engine:
+    image: *image
+    labels:
+      config-sha256-weights-m: "@CONFIG_SHA256(weights-m)@"
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/m.sha256 @WEIGHTS(m)@ && exec engine "$$@"', engine]
+    command: [--model, "@WEIGHTS(m)@"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TOKEN: ${TOKEN:?required}
+    volumes:
+      - /var/volatile/dstack/persistent/weights:/weights:ro
+configs:
+  weights-m:
+    content: |
+      @WEIGHTS_MANIFEST(m)@
+  weights-check:
+    content: |
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
+    content: |
+      @WEIGHTS_SCRIPT(prepare)@
+""" % ("a" * 64)
+
+
+class Weights(unittest.TestCase):
+    def workload(self, tmp, template=WEIGHTS_TEMPLATE, manifest=MANIFEST):
+        root = Path(tmp)
+        directory = root / "workloads" / "demo"
+        (directory / "weights").mkdir(parents=True)
+        (root / "tools").mkdir()
+        for script in ("check-weights.sh", "prepare-weights.sh", "kms.json"):
+            (root / "tools" / script).write_text((ROOT / "tools" / script).read_text())
+        (directory / "weights" / "m.sha256").write_text(manifest)
+        (directory / "docker-compose.template.yaml").write_text(template)
+        (directory / "workload.json").write_text(json.dumps(dict(
+            copy.deepcopy(WORKLOAD_V1), weights={"m": {"repository": "org/model", "revision": "c" * 40,
+                                                       "manifest": "weights/m.sha256"}})))
+        return root
+
+    def test_a_manifest_follows_the_rules_the_cvm_check_applies(self):
+        self.assertEqual(render.manifest_paths(MANIFEST, "m"), ["config.json", "onnx/model.onnx"])
+        line = "a" * 64
+        for bad in ("", f"{line}  x", f"{line}  /etc/x\n", f"{line}  ../x\n", f"{line}  a/./x\n", f"{line}  a b\n",
+                    f"{line} x\n", f"{'A' * 64}  x\n", f"{line}  b\n{line}  a\n", f"{line}  a\n{line}  a\n", f"{line}  a//b\n"):
+            with self.subTest(bad=bad), self.assertRaises(render.RenderError):
+                render.manifest_paths(bad, "m")
+
+    def test_a_weights_declaration_is_checked(self):
+        for weights, text in (({"M": {}}, "names"), ({"m": {"repository": "org/model"}}, "keys"),
+                              ({"m": {"repository": "nope", "revision": "c" * 40, "manifest": "weights/m.sha256"}}, "owner/name"),
+                              ({"m": {"repository": "o/m", "revision": "main", "manifest": "weights/m.sha256"}}, "40-hex"),
+                              ({"m": {"repository": "o/m", "revision": "c" * 40, "manifest": "../m"}}, "weights/m.sha256"),
+                              ({}, "non-empty")):
+            with self.subTest(text), self.assertRaisesRegex(render.RenderError, text):
+                render.check_workload(dict(copy.deepcopy(WORKLOAD_V1), weights=weights))
+
+    def test_the_placeholders_fill_the_directory_the_manifest_and_the_scripts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.workload(tmp)
+            workload, rendered = render.render("demo", root)
+            ((_, compose, _, _),) = rendered
+            directory = "/weights/" + hashlib.sha256(MANIFEST.encode()).hexdigest()
+            self.assertIn(f"exec engine \"$$@\"", compose)
+            self.assertIn(f"[--model, \"{directory}\"]", compose)
+            self.assertIn('"org/model", "' + "c" * 40 + '"', compose)
+            self.assertEqual(render.config_content(compose, "weights-m"), MANIFEST)
+            # The scripts' $ reach the container as $: Compose reads $$ back as $.
+            script = (ROOT / "tools" / "check-weights.sh").read_text()
+            self.assertEqual(render.config_content(compose, "weights-check").replace("$$", "$"), script)
+            self.assertEqual(render.weights_problems("demo", compose, render.load_weights(workload, root)), [])
+
+    def test_only_a_changed_manifest_moves_the_directory_and_the_compose_hash(self):
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            _, ((_, first, _, a),) = render.render("demo", self.workload(one))
+            _, ((_, second, _, b),) = render.render("demo", self.workload(two, manifest=MANIFEST.replace("1" * 64, "3" * 64)))
+            self.assertNotEqual(a, b)
+            self.assertNotEqual(re.findall(r"/weights/[0-9a-f]{64}", first), re.findall(r"/weights/[0-9a-f]{64}", second))
+
+    def test_the_weights_rules_refuse_what_would_let_unchecked_files_load(self):
+        cases = {
+            "writable": WEIGHTS_TEMPLATE.replace("persistent/weights:/weights:ro", "persistent/weights:/weights"),
+            "without `sh /etc/weights/check.sh": WEIGHTS_TEMPLATE.replace("sh /etc/weights/check.sh /etc/weights/m.sha256 @WEIGHTS(m)@ && ", ""),
+            "HF_HUB_OFFLINE": WEIGHTS_TEMPLATE.replace('      HF_HUB_OFFLINE: "1"\n', ""),
+            "revision:": WEIGHTS_TEMPLATE.replace("services:", 'x-model:\n  revision: "' + "d" * 40 + '"\nservices:'),
+            "no prepare-weights-m": WEIGHTS_TEMPLATE.replace("prepare-weights-m:", "fetch-m:"),
+        }
+        for expected, template in cases.items():
+            with self.subTest(expected), tempfile.TemporaryDirectory() as tmp:
+                root = self.workload(tmp, template=template)
+                workload, rendered = render.render("demo", root)
+                found = render.problems(workload, rendered, POLICY, root)
+                self.assertTrue(any(expected in problem for problem in found), found)
+
+    def test_a_release_lists_weights_and_its_three_manifests_agree(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as out:
+            root = self.workload(tmp)
+            measured = render.measurements("demo", "demo/2026-12-01", "c" * 40, root)
+            self.assertNotIn("model_revisions", measured)
+            self.assertEqual(measured["weights"], {"m": {"repository": "org/model", "revision": "c" * 40, "manifest": "weights.m.sha256",
+                                                         "manifest_sha256": hashlib.sha256(MANIFEST.encode()).hexdigest()}})
+            self.assertIn("| m | org/model |", render.release_notes(measured))
+            _, rendered = render.render("demo", root)
+            for app, _, app_compose, _ in rendered:
+                (Path(out) / f"app-compose.{app['app_id']}.json").write_bytes(app_compose)
+            (Path(out) / "weights.m.sha256").write_text(MANIFEST)
+            render.check_release(out, measured)
+            (Path(out) / "weights.m.sha256").write_text(MANIFEST + MANIFEST)
+            with self.assertRaisesRegex(render.RenderError, "does not have the SHA-256"):
+                render.check_release(out, measured)
 
 
 if __name__ == "__main__":
