@@ -20,6 +20,13 @@
         "compose_hash": "7e1bbd1d88b07c688458ae9199644adf6ef8e81c77ee1819c2400de7a63ac579"
       }
     ],
+    "glm-5-3": [
+      {
+        "kms": "fast-eth",
+        "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
+        "compose_hash": "2582284b9c28810d46574f31607707cfdf199cb2682ba9e99ce798ec782ab9b9"
+      }
+    ],
     "qwen4-35b-a3b": [
       {
         "kms": "fast-eth",

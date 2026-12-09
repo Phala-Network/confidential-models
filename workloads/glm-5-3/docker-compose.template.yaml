@@ -1,0 +1,754 @@
+# GLM-5.3 (NVIDIA NVFP4) base and an uncensored LoRA adapter (unmerged) in one SGLang engine, TP4 on 4x B300.
+# Models: "z-ai/glm-5.3" (base) and "z-ai/glm-5.3:unc" (adapter).
+# Path: dstack-ingress (TLS in the CVM) -> HAProxy (bearer TOKEN) -> PIG -> SGLang; /server_info and /v1/loads go
+# The engine verifies the base, adapter, and custom chat template on every start.
+
+x-domain-glm53: &domain-glm53 @DOMAIN@
+x-cert-path-glm53: &cert-path-glm53 /evidences/cert-@DOMAIN@.pem
+
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r6@sha256:8e219ba390656b0f00c4ea998b00320199235cf3d722f273f899a0b00f48fd46
+x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
+x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
+x-haproxy-image: &haproxy-image haproxy:3.4.9-alpine@sha256:20cfe19cceb8d042d967bdfa7f77f51909beb319da5056d8594572620f0a2ceb
+x-alloy-image: &alloy-image grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
+
+x-logging: &logging
+  driver: journald
+  options:
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: 'false'
+    cache-max-size: 10m
+    cache-max-file: '3'
+    cache-compress: 'true'
+
+services:
+  dstack-ingress-glm53:
+    image: *ingress-image
+    container_name: dstack-ingress-glm53
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+    - haproxy-glm53
+    environment:
+      EVIDENCE_SERVER: "false"
+      DNS_PROVIDER: cloudflare
+      DOMAIN: *domain-glm53
+      TARGET_ENDPOINT: http://haproxy-glm53:80
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      GATEWAY_DOMAIN: gateway.@GATEWAY_DOMAIN@
+      SET_CAA: "false"
+      CLIENT_MAX_BODY_SIZE: 100m
+      PROXY_READ_TIMEOUT: 1800s
+      PROXY_SEND_TIMEOUT: 1800s
+      PROXY_CONNECT_TIMEOUT: 600s
+    ports:
+    - "443:443"
+    networks:
+    - public-ingress
+    volumes:
+    - /var/run/tappd.sock:/var/run/tappd.sock
+    - /var/run/dstack.sock:/var/run/dstack.sock
+    - cert-data-glm53:/etc/letsencrypt
+    - evidences-glm53:/evidences
+    logging: *logging
+
+  prepare-weights-base:
+    image: *weights-image
+    restart: "no"
+    entrypoint: [sh, /etc/weights/prepare.sh, base, "@WEIGHTS_REPOSITORY(base)@", "@WEIGHTS_REVISION(base)@", /etc/weights/base.sha256]
+    networks: [model-egress]
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    labels:
+      config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    configs:
+    - source: weights-base
+      target: /etc/weights/base.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    logging: *logging
+
+  prepare-weights-unc:
+    image: *weights-image
+    restart: "no"
+    entrypoint: [sh, /etc/weights/prepare.sh, unc, "@WEIGHTS_REPOSITORY(unc)@", "@WEIGHTS_REVISION(unc)@", /etc/weights/unc.sha256]
+    networks: [model-egress]
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    labels:
+      config-sha256-weights-unc: "@CONFIG_SHA256(weights-unc)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    configs:
+    - source: weights-unc
+      target: /etc/weights/unc.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    logging: *logging
+
+  sglang-glm53:
+    image: *sglang-image
+    container_name: sglang-glm53
+    restart: always
+    stop_grace_period: 10m
+    depends_on:
+      prepare-weights-base:
+        condition: service_completed_successfully
+      prepare-weights-unc:
+        condition: service_completed_successfully
+    entrypoint:
+    - sh
+    - -ec
+    - |
+      printf '%s\n' 'weight verification started'
+      sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/unc.sha256 @WEIGHTS(unc)@ && printf '%s  %s\n' 264b80916c54f6062bae79f74ff5b358a6ee270e512d0cb97108072c7c4a883c /etc/glm53/chat_template.jinja | sha256sum --check --quiet && printf '%s\n' 'weight verification passed' && exec "$$@"
+    - glm53-engine
+    command: [
+      sglang, serve,
+      --model-path, "@WEIGHTS(base)@",
+      --served-model-name, z-ai/glm-5.3,
+      --chat-template, /etc/glm53/chat_template.jinja,
+      --host, "0.0.0.0",
+      --port, "30000",
+      --tp-size, "4",
+      --quantization, modelopt_mixed,
+      --mem-fraction-static, "0.85",
+      --max-running-requests, "64",
+      --schedule-policy, shortest-prefill-first,
+      # Up to 8 decode rounds between prefill batches while anything decodes: a long prefill cannot freeze streams.
+      --prefill-decode-interval, "8",
+      --prefill-decode-interval-min-bs, "1",
+      --speculative-algorithm, EAGLE,
+      --speculative-num-steps, "3",
+      --speculative-eagle-topk, "1",
+      --speculative-num-draft-tokens, "4",
+      --reasoning-parser, auto,
+      --tool-call-parser, auto,
+      # Enforces reasoning.max_tokens (SGLang thinking budget); without it budget requests return 400.
+      --enable-strict-thinking,
+      --stream-response-default-include-usage,
+      --enable-request-time-stats-logging,
+      --enable-lora,
+      --lora-backend, triton,
+      --lora-target-modules, o_proj, down_proj,
+      --lora-paths, "unc=@WEIGHTS(unc)@",
+      --max-lora-rank, "16",
+      --max-loras-per-batch, "4",
+      --disable-shared-experts-fusion,
+      --enable-metrics,
+      --enable-cache-report,
+      --uvicorn-access-log-exclude-prefixes, "/metrics", "/health", "/ready"
+    ]
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
+      NVIDIA_DISABLE_REQUIRE: "1"
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_CACHE: /hub
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      # No FLASHINFER_CONFIDENTIAL_COMPUTE override: FlashInfer detects GPU CC via NVML and avoids multicast memory.
+      # NUMA: no GPU-to-node auto-binding in a VM (virtual topology); never crash on bind.
+      SGLANG_NUMA_BIND_V2: "0"
+      SGLANG_AUTO_NUMA_BIND: "0"
+      # The defaults (/root/.triton, /tmp) are not on the persistent volume.
+      TRITON_CACHE_DIR: /root/.cache/triton
+      TORCHINDUCTOR_CACHE_DIR: /root/.cache/torchinductor
+      # Output cap: clips max_new_tokens to 131072, also when max_tokens is absent (else up to the 1M context). Never
+      # rejects; a capped request ends with finish_reason length.
+      SGLANG_MAX_NEW_TOKENS_LIMIT: "131072"
+    init: true
+    runtime: nvidia
+    privileged: true
+    # Private IPC; /dev/shm serves NCCL/torch IPC only, 64 GiB is a cap, not a reservation.
+    shm_size: 64gb
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    networks:
+    - serving-private
+    volumes:
+    - /var/volatile/dstack/persistent/.cache:/root/.cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    labels:
+      config-sha256-glm53-chat-template: "@CONFIG_SHA256(glm53-chat-template)@"
+      config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
+      config-sha256-weights-unc: "@CONFIG_SHA256(weights-unc)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    configs:
+    - source: glm53-chat-template
+      target: /etc/glm53/chat_template.jinja
+    - source: weights-base
+      target: /etc/weights/base.sha256
+    - source: weights-unc
+      target: /etc/weights/unc.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, --max-time, "10", --output, /dev/null, http://127.0.0.1:30000/ready]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 90m
+    logging: *logging
+
+  phala-inference-guard-glm53:
+    image: *pig-image
+    container_name: phala-inference-guard-glm53
+    restart: always
+    stop_grace_period: 2m
+    # service_started, not service_healthy: a failed engine load must not fail app-compose (which stops the CVM and
+    # hides the engine logs). PIG opens its listener only after a valid backend observation and fails closed.
+    depends_on:
+      sglang-glm53:
+        condition: service_started
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+      UPSTREAM: http://sglang-glm53:30000
+      # No PREDICTIVE_TPS_REFERENCE: PIG's default 0 disables the TPS health gate, which refuses idle short-output
+      # traffic (it divides decode tokens by forwarded time incl. prefill).
+      # No PREDICTIVE_RUNNING_LIMIT: PIG discovers the engine's 64. Window 32 and waiting 3 still apply.
+      PROXY_TIMEOUT_SECONDS: "7200"
+      TLS_CERT_PATH: *cert-path-glm53
+    runtime: nvidia
+    privileged: true
+    networks:
+    - serving-private
+    volumes:
+    - /var/run/dstack.sock:/var/run/dstack.sock
+    - evidences-glm53:/evidences:ro
+    logging: *logging
+
+  haproxy-glm53:
+    image: *haproxy-image
+    container_name: haproxy-glm53
+    restart: always
+    stop_grace_period: 30s
+    depends_on:
+      phala-inference-guard-glm53:
+        condition: service_started
+    command: sh -c "crond && haproxy -W -f /usr/local/etc/haproxy/haproxy.cfg"
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+    networks:
+    - public-ingress
+    - serving-private
+    volumes:
+    - cert-data-glm53:/etc/letsencrypt:ro
+    - evidences-glm53:/evidences:ro
+    labels:
+      config-sha256-haproxy-config-glm53: "@CONFIG_SHA256(haproxy-config-glm53)@"
+      config-sha256-haproxy-logrotate-glm53: "@CONFIG_SHA256(haproxy-logrotate-glm53)@"
+    configs:
+    - source: haproxy-config-glm53
+      target: /usr/local/etc/haproxy/haproxy.cfg
+    - source: haproxy-logrotate-glm53
+      target: /etc/periodic/daily/haproxy-logrotate
+      mode: 755
+    healthcheck:
+      test: [CMD, haproxy, -c, -f, /usr/local/etc/haproxy/haproxy.cfg]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+    logging: *logging
+
+  alloy-cvm-runtime:
+    image: *alloy-image
+    container_name: alloy-cvm-runtime
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+    - run
+    - --storage.path=/var/lib/phala-alloy
+    - --server.http.listen-addr=127.0.0.1:12345
+    - --disable-reporting
+    - /etc/alloy/config.alloy
+    environment:
+      LOKI_WRITE_PASSWORD: ${LOKI_WRITE_PASSWORD:?LOKI_WRITE_PASSWORD is required}
+    user: 0:0
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 384m
+    cpus: '0.5'
+    pids_limit: 96
+    networks:
+    - monitoring-egress
+    volumes:
+    - alloy-cvm-runtime-state:/var/lib/phala-alloy
+    configs:
+    - source: alloy-config-cvm-runtime
+      target: /etc/alloy/config.alloy
+    labels:
+      config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
+    logging: *logging
+
+  cvm-log-collector:
+    image: *cvm-log-collector-image
+    container_name: cvm-log-collector
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+    - alloy-cvm-runtime
+    environment:
+      CVM_UUID: ""
+      CVM_REGION: node
+    user: 0:0
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - SYSLOG
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 512m
+    cpus: '0.75'
+    pids_limit: 48
+    network_mode: service:alloy-cvm-runtime
+    devices:
+    - /dev/kmsg:/dev/kmsg:r
+    tmpfs:
+    - /run/collector:rw,noexec,nosuid,size=80m,mode=0700
+    volumes:
+    - cvm-log-collector-state:/var/lib/cvm-log-collector
+    - /run/log/journal:/run/log/journal:ro
+    - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
+    logging: *logging
+
+volumes:
+  cert-data-glm53: {}
+  evidences-glm53: {}
+  alloy-cvm-runtime-state: {}
+  cvm-log-collector-state: {}
+
+networks:
+  public-ingress: {}
+  serving-private:
+    internal: true
+  model-egress: {}
+  monitoring-egress: {}
+
+configs:
+  weights-base:
+    content: |
+      @WEIGHTS_MANIFEST(base)@
+  weights-unc:
+    content: |
+      @WEIGHTS_MANIFEST(unc)@
+  weights-check:
+    content: |
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
+    content: |
+      @WEIGHTS_SCRIPT(prepare)@
+
+  # Served chat template (sha256 pinned in sglang-glm53): the checkpoint's chat_template.jinja (sha256 3740abce…de41c)
+  # with one edit: a request without a valid reasoning effort renders High instead of Max; `minimal` renders Low.
+  glm53-chat-template:
+    content: |
+      [gMASK]<sop>
+      {%- set requested_reasoning_effort = 'low' if reasoning_effort is defined and reasoning_effort == 'minimal' else (reasoning_effort if reasoning_effort is defined else none) -%}
+      {%- set effective_reasoning_effort = requested_reasoning_effort if requested_reasoning_effort in ['low', 'high', 'max'] else 'high' -%}
+      {%- if effective_reasoning_effort is not none -%}<|system|>Reasoning Effort: {{ effective_reasoning_effort | capitalize }}{%- endif -%}
+      {%- set clear_thinking = clear_thinking if clear_thinking is defined else false -%}
+      {%- if tools -%}
+      {%- macro tool_to_json(tool) -%}
+          {%- set ns_tool = namespace(first=true) -%}
+          {{ '{' -}}
+          {%- for k, v in tool.items() -%}
+              {%- if k != 'defer_loading' and k != 'strict' -%}
+                  {%- if not ns_tool.first -%}{{- ', ' -}}{%- endif -%}
+                  {%- set ns_tool.first = false -%}
+                  "{{ k }}": {{ v | tojson(ensure_ascii=False) }}
+              {%- endif -%}
+          {%- endfor -%}
+          {{- '}' -}}
+      {%- endmacro -%}
+      {%- macro tool_references_to_response(refs) -%}
+          {{- '<tool_response><tools>\n' -}}
+          {%- for tr in refs -%}
+              {%- for tool in tools -%}
+                  {%- if 'function' in tool -%}
+                      {%- set tool = tool['function'] -%}
+                  {%- endif -%}
+                  {%- if tool.name == tr.name -%}
+                      {{- tool_to_json(tool) + '\n' -}}
+                  {%- endif -%}
+              {%- endfor -%}
+          {%- endfor -%}
+          {{- '</tools></tool_response>' -}}
+      {%- endmacro -%}
+      <|system|>
+      # Tools
+
+      You may call one or more functions to assist with the user query.
+
+      You are provided with function signatures within <tools></tools> XML tags:
+      <tools>
+      {% for tool in tools %}
+      {%- if 'function' in tool -%}
+          {%- set tool = tool['function'] -%}
+      {%- endif -%}
+      {% if tool.defer_loading is not defined or not tool.defer_loading %}
+      {{ tool_to_json(tool) }}
+      {% endif %}
+      {% endfor %}
+      </tools>
+
+      For each function call, output the function name and arguments within the following XML format:
+      <tool_call>{function-name}<arg_key>{arg-key-1}</arg_key><arg_value>{arg-value-1}</arg_value><arg_key>{arg-key-2}</arg_key><arg_value>{arg-value-2}</arg_value>...</tool_call>{%- endif -%}
+      {%- macro visible_text(content) -%}
+          {%- if content is string -%}
+              {{- content }}
+          {%- elif content is iterable and content is not mapping -%}
+              {%- for item in content -%}
+                  {%- if item is mapping and item.type == 'text' -%}
+                      {{- item.text }}
+                  {%- elif item is string -%}
+                      {{- item }}
+                  {%- elif item is mapping and item.type in ['image', 'image_url', 'video', 'video_url', 'audio', 'audio_url', 'input_audio'] -%}
+                      {%- set media_type = item.type | replace('_url', '') | replace('input_', '') -%}
+                      {{- "<reminder>You are unable to process this " ~ media_type ~ " because you don't have multi-modal input ability. Try different methods.</reminder>" }}
+                  {%- endif -%}
+              {%- endfor -%}
+          {%- elif content is not none -%}
+              {{- content }}
+          {%- endif -%}
+      {%- endmacro -%}
+      {%- macro tool_response(text) -%}
+      {{- '<tool_response>' + text + '</tool_response>' -}}
+      {%- endmacro -%}
+      {%- macro render_tool_response(m) -%}
+      {%- if m.content is string -%}
+          {{- tool_response(m.content) -}}
+      {%- elif m.content and m.content is not mapping and m.content.0.type == "tool_reference" -%}
+          {{- tool_references_to_response(m.content) -}}
+      {%- elif is_list_of_outputs(m) -%}
+          {%- for tr in m.content -%}
+              {%- if tr.output is iterable and tr.output is not string and tr.output is not mapping and tr.output and tr.output.0.type == "tool_reference" -%}
+                  {{- tool_references_to_response(tr.output) -}}
+              {%- else -%}
+                  {{- tool_response(visible_text(tr.output)) -}}
+              {%- endif -%}
+          {%- endfor -%}
+      {%- else -%}
+          {{- tool_response(visible_text(m.content)) -}}
+      {%- endif -%}
+      {%- endmacro -%}
+      {%- macro id_of(obj) -%}
+          {%- if obj.tool_call_id -%}
+              {{- obj.tool_call_id -}}
+          {%- elif obj.id -%}
+              {{- obj.id -}}
+          {%- endif -%}
+      {%- endmacro -%}
+      {%- macro is_list_of_outputs(m) -%}
+          {%- if m.content and m.content.0.output is defined -%}1{%- endif -%}
+      {%- endmacro -%}
+      {%- macro has_dup_tool_result_id(lo, hi, target) -%}
+          {%- set ns_cnt = namespace(n=0) -%}
+          {%- for k in range(lo, hi + 1) -%}
+              {%- set m = messages[k] -%}
+              {%- if is_list_of_outputs(m) -%}
+                  {%- for entry in m.content -%}
+                      {%- if id_of(entry) == target -%}
+                          {%- set ns_cnt.n = ns_cnt.n + 1 -%}
+                      {%- endif -%}
+                  {%- endfor -%}
+              {%- elif id_of(m) == target -%}
+                  {%- set ns_cnt.n = ns_cnt.n + 1 -%}
+              {%- endif -%}
+              {%- if ns_cnt.n > 1 -%}{%- break -%}{%- endif -%}
+          {%- endfor -%}
+          {%- if ns_cnt.n > 1 -%}1{%- endif -%}
+      {%- endmacro -%}
+      {%- macro tc_id_exists(tcs, target) -%}
+          {%- set ns_f = namespace(found=false) -%}
+          {%- for tc in tcs -%}
+              {%- if id_of(tc) == target -%}
+                  {%- set ns_f.found = true -%}
+                  {%- break -%}
+              {%- endif -%}
+          {%- endfor -%}
+          {%- if ns_f.found -%}1{%- endif -%}
+      {%- endmacro -%}
+      {%- set ns = namespace(last_user_index=-1) -%}
+      {%- for m in messages %}
+          {%- if m.role == 'user' %}
+              {%- set ns.last_user_index = loop.index0 -%}
+          {%- endif %}
+      {%- endfor %}
+      {%- for m in messages -%}
+      {%- if m.role == 'user' -%}<|user|>{{ visible_text(m.content) }}
+      {%- elif m.role == 'assistant' -%}
+      <|assistant|>
+      {%- set content = visible_text(m.content) %}
+      {%- if m.reasoning_content is string %}
+          {%- set reasoning_content = m.reasoning_content %}
+      {%- elif '</think>' in content %}
+          {%- set reasoning_content = content.split('</think>')[0].split('<think>')[-1] %}
+          {%- set content = content.split('</think>')[-1] %}
+      {%- endif %}
+      {%- if (not clear_thinking or loop.index0 > ns.last_user_index) and reasoning_content is defined -%}
+      {{ '<think>' + reasoning_content +  '</think>'}}
+      {%- else -%}
+      {{ '<think></think>' }}
+      {%- endif -%}
+      {%- if content.strip() -%}
+      {{ content.strip() }}
+      {%- endif -%}
+      {% if m.tool_calls %}
+      {% for tc in m.tool_calls %}
+      {%- if tc.function %}
+          {%- set tc = tc.function %}
+      {%- endif %}
+      {{- '<tool_call>' + tc.name -}}
+      {% set _args = tc.arguments %}{% for k, v in _args.items() %}<arg_key>{{ k }}</arg_key><arg_value>{{ v | tojson(ensure_ascii=False) if v is not string else v }}</arg_value>{% endfor %}</tool_call>{% endfor %}
+      {% endif %}
+      {%- elif m.role == 'tool' -%}
+      {%- if loop.first or (messages[loop.index0 - 1].role != "tool") %}
+          {{- '<|observation|>' -}}
+          {%- set block_start = loop.index0 -%}
+          {%- set ns_blk = namespace(end=block_start) -%}
+          {%- for j in range(block_start, messages|length) -%}
+              {%- if messages[j].role == 'tool' -%}
+                  {%- set ns_blk.end = j -%}
+              {%- else -%}
+                  {%- break -%}
+              {%- endif -%}
+          {%- endfor -%}
+          {%- set ns_a = namespace(tool_calls=none) -%}
+          {%- if block_start > 0 and messages[block_start - 1].role == 'assistant' and messages[block_start - 1].tool_calls -%}
+              {%- set ns_a.tool_calls = messages[block_start - 1].tool_calls -%}
+          {%- endif -%}
+          {%- set ns_chk = namespace(can_sort=true) -%}
+          {%- if not ns_a.tool_calls -%}
+              {%- set ns_chk.can_sort = false -%}
+          {%- else -%}
+              {%- for k in range(block_start, ns_blk.end + 1) -%}
+                  {%- if not ns_chk.can_sort -%}{%- break -%}{%- endif -%}
+                  {%- set m = messages[k] -%}
+                  {%- if is_list_of_outputs(m) -%}
+                      {%- for entry in m.content -%}
+                          {%- if not ns_chk.can_sort -%}{%- break -%}{%- endif -%}
+                          {%- set eid = id_of(entry) -%}
+                          {%- if not eid -%}
+                              {%- set ns_chk.can_sort = false -%}
+                          {%- elif has_dup_tool_result_id(block_start, ns_blk.end, eid) -%}
+                              {%- set ns_chk.can_sort = false -%}
+                          {%- elif not tc_id_exists(ns_a.tool_calls, eid) -%}
+                              {%- set ns_chk.can_sort = false -%}
+                          {%- endif -%}
+                      {%- endfor -%}
+                  {%- else -%}
+                      {%- set tk_id = id_of(m) -%}
+                      {%- if not tk_id -%}
+                          {%- set ns_chk.can_sort = false -%}
+                      {%- elif has_dup_tool_result_id(block_start, ns_blk.end, tk_id) -%}
+                          {%- set ns_chk.can_sort = false -%}
+                      {%- elif not tc_id_exists(ns_a.tool_calls, tk_id) -%}
+                          {%- set ns_chk.can_sort = false -%}
+                      {%- endif -%}
+                  {%- endif -%}
+              {%- endfor -%}
+              {%- for i in range(ns_a.tool_calls | length) -%}
+                  {%- if not ns_chk.can_sort -%}{%- break -%}{%- endif -%}
+                  {%- set tc_id = id_of(ns_a.tool_calls[i]) -%}
+                  {%- if not tc_id -%}
+                      {%- set ns_chk.can_sort = false -%}
+                  {%- endif -%}
+                  {%- for j in range(i + 1, ns_a.tool_calls | length) -%}
+                      {%- if id_of(ns_a.tool_calls[j]) == tc_id -%}
+                          {%- set ns_chk.can_sort = false -%}
+                          {%- break -%}
+                      {%- endif -%}
+                  {%- endfor -%}
+              {%- endfor -%}
+          {%- endif -%}
+          {%- if ns_chk.can_sort -%}
+              {%- for tc in ns_a.tool_calls -%}
+                  {%- set tc_id = id_of(tc) -%}
+                  {%- for k in range(block_start, ns_blk.end + 1) -%}
+                      {%- set m = messages[k] -%}
+                      {%- if is_list_of_outputs(m) -%}
+                          {%- for entry in m.content -%}
+                              {%- set eid = id_of(entry) -%}
+                              {%- if eid == tc_id -%}
+                                  {%- if entry.output is iterable and entry.output is not string and entry.output is not mapping and entry.output and entry.output.0.type == "tool_reference" -%}
+                                      {{- tool_references_to_response(entry.output) -}}
+                                  {%- else -%}
+                                      {{- tool_response(visible_text(entry.output)) -}}
+                                  {%- endif -%}
+                              {%- endif -%}
+                          {%- endfor -%}
+                      {%- else -%}
+                          {%- set tk_id = id_of(m) -%}
+                          {%- if tk_id == tc_id -%}
+                              {{- render_tool_response(m) -}}
+                          {%- endif -%}
+                      {%- endif -%}
+                  {%- endfor -%}
+              {%- endfor -%}
+          {%- else -%}
+              {%- for k in range(block_start, ns_blk.end + 1) -%}
+                  {{- render_tool_response(messages[k]) -}}
+              {%- endfor -%}
+          {%- endif -%}
+      {% endif -%}
+      {%- elif m.role == 'system' -%}
+      <|system|>{{ visible_text(m.content) }}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- if add_generation_prompt -%}
+          <|assistant|>{{- '<think>' -}}
+      {%- endif -%}
+
+  haproxy-config-glm53:
+    content: |
+      global
+          log stdout local0
+          maxconn 4096
+          log-tag haproxy-glm53
+          set-var-fmt proc.node_bearer "Bearer %[env(TOKEN)]"
+
+      defaults
+          log     global
+          mode    http
+          option  dontlognull
+          option  http-keep-alive
+          option  http-no-delay
+          option  forwardfor except 127.0.0.0/8
+          option  redispatch
+          retries 2
+          timeout queue 600s
+          timeout connect 60s
+          timeout client  1800s
+          timeout server  1800s
+          timeout http-request 600s
+          timeout http-keep-alive 60s
+          maxconn 4096
+          log-format "%ci:%cp [%t] %ft %b/%s %Tq/%Tw/%Tc/%Tr/%Ta %ST %B %CC %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq"
+
+      resolvers docker
+          nameserver dns 127.0.0.11:53
+          resolve_retries 3
+          timeout resolve 1s
+          timeout retry 1s
+          hold valid 10s
+
+      frontend http_frontend
+          bind *:80
+          mode http
+          acl is_stats path_beg /haproxy-stats
+          acl is_metrics_root path /metrics
+          acl is_server_info path /server_info
+          acl is_loads path /v1/loads
+          acl is_health path /health
+          acl is_get method GET
+          acl is_authorized req.hdr(Authorization),secure_memcmp(proc.node_bearer) -m bool
+          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized || is_health is_get
+          # Map the two-value tier header to PIG's tiers.
+          http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -m str -i premium }
+          http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -m str -i basic }
+          http-request set-path /v1/metrics if is_metrics_root
+          use_backend stats_backend if is_stats
+          use_backend sglang_management_backend if is_server_info or is_loads
+          default_backend pig_backend
+
+      backend pig_backend
+          mode http
+          option httpchk GET /healthz
+          option http-keep-alive
+          http-reuse safe
+          http-response set-header X-Accel-Buffering no
+          http-request set-header X-Real-IP %[src]
+          http-request add-header X-Forwarded-For %[src]
+          server pig phala-inference-guard-glm53:8000 check maxconn 512 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      backend sglang_management_backend
+          mode http
+          # /ready, not /health: /health runs a 1-token generate and always ends in abort_request, which inflates the
+          # engine's abort counter on every check.
+          option httpchk GET /ready
+          option http-keep-alive
+          http-reuse safe
+          server sglang sglang-glm53:30000 check maxconn 64 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      backend stats_backend
+          stats enable
+          stats uri /haproxy-stats
+          stats refresh 30s
+          stats show-legends
+          stats show-node
+          stats hide-version
+
+  haproxy-logrotate-glm53:
+    content: |
+      #!/bin/sh
+      find /var/log -name 'haproxy*.log' -mtime +7 -delete 2>/dev/null
+      if [ -f /var/run/haproxy.pid ]; then
+        kill -USR1 $(cat /var/run/haproxy.pid) 2>/dev/null || true
+      fi
+
+  alloy-config-cvm-runtime:
+    content: |
+      logging {
+        level = "info"
+        format = "logfmt"
+      }
+      loki.source.api "complete_cvm" {
+        http {
+          listen_address = "127.0.0.1"
+          listen_port = 15140
+        }
+        grpc {
+          listen_address = "127.0.0.1"
+          listen_port = 15141
+        }
+        use_incoming_timestamp = true
+        max_send_message_size = "1MiB"
+        forward_to = [loki.relabel.component.receiver]
+      }
+      loki.relabel "component" {
+        forward_to = [loki.write.central.receiver]
+        rule {
+          source_labels = ["service"]
+          target_label  = "component"
+        }
+      }
+      loki.write "central" {
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
+        endpoint {
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
+          basic_auth {
+            username = "@LOKI_SOURCE_ID@"
+            password = sys.env("LOKI_WRITE_PASSWORD")
+          }
+          follow_redirects = false
+          remote_timeout = "10s"
+          batch_size = "256KiB"
+          batch_wait = "200ms"
+          min_backoff_period = "1s"
+          max_backoff_period = "30s"
+          max_backoff_retries = 0
+          retry_on_http_429 = true
+        }
+      }
