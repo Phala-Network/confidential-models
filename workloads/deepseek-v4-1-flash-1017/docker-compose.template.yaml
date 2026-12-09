@@ -192,6 +192,7 @@ services:
       --cuda-graph-backend-decode, full,
       --cuda-graph-backend-prefill, disabled,
       --cuda-graph-max-bs-decode, "64",
+      --cuda-graph-bs-decode, "1", "4", "8", "16", "32", "64",
       --speculative-algorithm, DSPARK,
       --speculative-dspark-block-size, "5",
       --tokenizer-worker-num, "4",
