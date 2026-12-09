@@ -9,6 +9,18 @@
     "name": "dstack-0.6.7",
     "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
   },
+  "weights": {
+    "base": {
+      "repository": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+      "manifest": "weights/base.sha256"
+    },
+    "unc": {
+      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-1017-Uncensored-LoRA",
+      "revision": "1ae3dff723bf5278a86beeb759591671cb8d9a1a",
+      "manifest": "weights/unc.sha256"
+    }
+  },
   "app_compose": {
     "allowed_envs": [
       "CERTBOT_EMAIL",
