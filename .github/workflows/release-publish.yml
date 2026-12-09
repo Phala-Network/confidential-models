@@ -62,6 +62,8 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tools
           python3 tools/render.py check "$WORKLOAD"
+          # Rebuild each declared weights manifest from Hugging Face before anything is signed.
+          python3 tools/weights.py check "$WORKLOAD"
           python3 tools/render.py render "$WORKLOAD" --out out
           python3 tools/render.py measurements "$WORKLOAD" --release "$TAG" --commit "$(git rev-parse HEAD)" \
             --out "out/$WORKLOAD/measurements.json"
