@@ -289,6 +289,37 @@ class Scripts(unittest.TestCase):
         self.assertEqual((self.model / "refs" / REVISION).read_text(), REVISION)
         self.assertEqual(self.check().returncode, 0)
 
+    def test_deepseek_reuses_blobs_from_dstack_shared_cache(self):
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.serve / ".requests").unlink()
+        blob = (self.snapshot / "onnx/model.onnx").resolve()
+        shared_digest = "a" * 64  # The shared store uses a key separate from the manifest digest.
+        shared = self.hub / "blobs" / shared_digest[:2] / shared_digest
+        shared.parent.mkdir(parents=True)
+        blob.rename(shared)
+        blob.symlink_to(os.path.relpath(shared, blob.parent))
+        outside = self.tmp / "outside"
+        outside.write_bytes(b"keep")
+        other = blob.parent / "other"
+        other.symlink_to(outside)
+        self.assertNotEqual(self.check().returncode, 0)
+
+        script = self.tmp / "import-shared-blobs.sh"
+        script.write_text((TOOLS / script.name).read_text().replace("hub=/hub\n", f"hub={self.hub}\n"))
+        imported = self.run_script(script, REPOSITORY)
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertFalse(blob.is_symlink())
+        self.assertTrue(blob.samefile(shared))
+        self.assertTrue(other.is_symlink())
+        self.assertEqual(other.resolve(), outside)
+
+        prepared = self.prepare()
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
+        self.assertEqual(self.requests(), [])
+        checked = self.check()
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
