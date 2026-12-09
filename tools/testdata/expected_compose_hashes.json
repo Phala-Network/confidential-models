@@ -20,6 +20,13 @@
         "compose_hash": "7e1bbd1d88b07c688458ae9199644adf6ef8e81c77ee1819c2400de7a63ac579"
       }
     ],
+    "glm-5-3": [
+      {
+        "kms": "phala",
+        "app_id": "8532fc2a10b822486e0f31786088c4bd127b5f1c",
+        "compose_hash": "9b5b1992d8aee98ec794743befbbc6bc432a9dd52bb6fc3c7504ddfa3a5fe1fc"
+      }
+    ],
     "qwen4-35b-a3b-cohost": [
       {
         "kms": "fast-eth",
