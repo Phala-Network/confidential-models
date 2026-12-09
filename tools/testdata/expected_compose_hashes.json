@@ -22,9 +22,9 @@
     ],
     "kimi-k3-1-pro": [
       {
-        "kms": "phala",
-        "app_id": "a504baa20d83dcbc157e4ea1afdcaea2f8103531",
-        "compose_hash": "ca83072cfa3a5e2722c1712fbedb271467c8c7f2b0834ed81d7ce7aad8f668e0"
+        "kms": "fast-eth",
+        "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
+        "compose_hash": "6e3bae4575de1331682cfda6876f88833459d62f230c44166137b346749ebc98"
       }
     ],
     "qwen4-35b-a3b-cohost": [
