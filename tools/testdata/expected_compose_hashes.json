@@ -12,12 +12,12 @@
       {
         "kms": "fast-eth",
         "app_id": "30758576b6a7a5eb9b749c2a8c4f7448a1a80121",
-        "compose_hash": "5ea64412551b7167f06d9f6eeee5127fb3a8cdb024366ed85964e01f6cb41205"
+        "compose_hash": "3fd5e03546ec7c0baa46b22ee8d644285d69815c131d271b1cff43f28f3e2975"
       },
       {
         "kms": "fast-eth",
         "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
-        "compose_hash": "2b1519398dde99da3183544126f56cbc700753cf2b54c6e45331a84b74cd50d5"
+        "compose_hash": "5f017496ae7d252922adf8c6ee490f7bd779e0878f15fab147f179128303d2a9"
       }
     ],
     "qwen4-35b-a3b-cohost": [
