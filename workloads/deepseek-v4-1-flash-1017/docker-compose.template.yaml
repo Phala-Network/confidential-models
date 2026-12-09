@@ -191,7 +191,7 @@ services:
       --default-priority-value, "1",
       --cuda-graph-backend-decode, full,
       --cuda-graph-backend-prefill, disabled,
-      --cuda-graph-max-bs-decode, "64",
+      --cuda-graph-max-bs-decode, "16",
       --speculative-algorithm, DSPARK,
       --speculative-dspark-block-size, "5",
       --tokenizer-worker-num, "4",
