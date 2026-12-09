@@ -104,7 +104,9 @@ services:
       config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
       config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
       config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
-    entrypoint: [sh, /etc/weights/prepare.sh, base, "@WEIGHTS_REPOSITORY(base)@", "@WEIGHTS_REVISION(base)@",
+      config-sha256-weights-import-shared: "@CONFIG_SHA256(weights-import-shared)@"
+    entrypoint: [sh, -ec, 'sh /etc/weights/import-shared-blobs.sh "$$2" && exec sh /etc/weights/prepare.sh "$$@"',
+                 prepare-weights-base, base, "@WEIGHTS_REPOSITORY(base)@", "@WEIGHTS_REVISION(base)@",
                  /etc/weights/base.sha256]
     networks:
     - weights-egress
@@ -117,6 +119,8 @@ services:
       target: /etc/weights/check.sh
     - source: weights-prepare
       target: /etc/weights/prepare.sh
+    - source: weights-import-shared
+      target: /etc/weights/import-shared-blobs.sh
     logging: *logging
 
   prepare-weights-unc:
@@ -382,6 +386,9 @@ configs:
   weights-prepare:
     content: |
       @WEIGHTS_SCRIPT(prepare)@
+  weights-import-shared:
+    content: |
+      @WEIGHTS_SCRIPT(import-shared-blobs)@
   haproxy-config-dsv41:
     content: |
       global

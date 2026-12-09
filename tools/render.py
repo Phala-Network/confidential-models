@@ -23,7 +23,7 @@ the same for every app; the placeholders are
     @WEIGHTS_REPOSITORY(NAME)@, @WEIGHTS_REVISION(NAME)@   the set's Hugging Face repository and commit
 and, each alone on a line inside a config's `content: |`, expanded to the file with the line's indentation:
     @WEIGHTS_MANIFEST(NAME)@ the set's manifest
-    @WEIGHTS_SCRIPT(check)@, @WEIGHTS_SCRIPT(prepare)@   tools/check-weights.sh, tools/prepare-weights.sh ($ as $$)
+    @WEIGHTS_SCRIPT(NAME)@   the script named in WEIGHTS_SCRIPTS ($ as $$)
 
 A workload may declare `weights`: per set, a Hugging Face repository, a commit and a manifest (`sha256sum` lines of
 the files the engine loads). The files live in a Hugging Face cache on the persistent disk (WEIGHTS_HOST), so an
@@ -104,7 +104,8 @@ HF_REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-
 MANIFEST_LINE = re.compile(r"([0-9a-f]{64})  (\S+)")
 WEIGHTS_HOST = "/var/volatile/dstack/persistent/.cache/huggingface/hub"
 PERSISTENT_MOUNT = re.compile(r"(/var/volatile/dstack/persistent[^\s:\"',\]]*):(/[^\s:\"',\]]*)(:ro)?")
-WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh"}
+WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
+                   "import-shared-blobs": "import-shared-blobs.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
 APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose", "loki"}
 LOKI_FIELDS = {
