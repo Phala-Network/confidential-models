@@ -57,7 +57,7 @@
       ],
       "gateway_domain": "dstack-fast-use1.phala.network",
       "loki": {
-        "source_id": "1b1c0ac2acd71fb218ab24cead60163f",
+        "source_id": "d5aa5d85fcafc34080915284951cd095",
         "cvm_name": "qwen4-35b-a3b-use1-fast"
       }
     }
