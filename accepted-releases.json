@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 23,
+  "sequence": 24,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -108,6 +108,24 @@
               "kms": "fast-eth",
               "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
               "compose_hash": "2582284b9c28810d46574f31607707cfdf199cb2682ba9e99ce798ec782ab9b9"
+            }
+          ]
+        }
+      ]
+    },
+    "kimi-k3-1-pro": {
+      "models": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "enforce": false,
+      "releases": [
+        {
+          "release": "kimi-k3-1-pro/2026-12-09",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
+              "compose_hash": "6e3bae4575de1331682cfda6876f88833459d62f230c44166137b346749ebc98"
             }
           ]
         }
