@@ -1,0 +1,76 @@
+{
+  "schema": "workload/v1",
+  "workload": "kimi-k3-1-pro",
+  "models": [
+    "moonshotai/kimi-k3.1-pro"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "weights": {
+    "base": {
+      "repository": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "6d0a0202956796543364d666ab19c6ad1a494ee1",
+      "manifest": "weights/base.sha256"
+    },
+    "draft": {
+      "repository": "RadixArk/Kimi-K3.1-Dflash2-Preview",
+      "revision": "d0d8bc2e3c6d0a195d2e00a49017e71ca8d881f1",
+      "manifest": "weights/draft.sha256"
+    }
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "CERTBOT_EMAIL",
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "kms": "phala",
+      "domains": [
+        "kimi-k31-pro-offchain.usw15.phala.com"
+      ],
+      "gateway_domain": "dstack-pha1-usw1.phala.network",
+      "loki": {
+        "source_id": "41507fb0d3b82ce77bb710a3ee7e17fe",
+        "cvm_name": "kimi-k31-pro-usw15-offchain"
+      },
+      "app_id": "a504baa20d83dcbc157e4ea1afdcaea2f8103531"
+    }
+  ]
+}
