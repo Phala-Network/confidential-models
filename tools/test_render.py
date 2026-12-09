@@ -100,6 +100,16 @@ class Placeholders(unittest.TestCase):
         two = dict(APP, domains=["a.example.com", "b.example.com"])
         render.render_compose(TEMPLATE.replace("@DOMAIN@", "a.example.com b.example.com"), two)
 
+    def test_domain_selects_a_unique_first_label(self):
+        template = TEMPLATE.replace("@DOMAIN@", "@DOMAIN(api)@") + "# @DOMAIN(aux)@\n"
+        domains = ["aux.example.com", "api.usw10.example.com"]
+        compose = render.render_compose(template, dict(APP, domains=domains))
+        self.assertIn("DOMAIN: api.usw10.example.com", compose)
+        self.assertIn("# aux.example.com\n", compose)
+        for other in (["aux.example.com"], [*domains, "api.usw16.example.com"]):
+            with self.subTest(other), self.assertRaisesRegex(render.RenderError, "exactly one domain with first label 'api'"):
+                render.render_compose(template, dict(APP, domains=other))
+
     def test_loki_identity_changes_the_mounted_config(self):
         template = TEMPLATE.replace('domain = "@DOMAIN@"',
                                     'source = "@LOKI_SOURCE_ID@"\n      cvm = "@LOKI_CVM_NAME@"')

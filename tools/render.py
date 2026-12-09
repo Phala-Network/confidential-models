@@ -15,6 +15,7 @@ single fields of it (a shallow merge). An app on an on-chain KMS gets that KMS i
 adds it. An app on the Phala KMS gets the workload's pinned pre-launch script, if any. The template holds what is
 the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
+    @DOMAIN(LABEL)@          the app's domain whose first DNS label is LABEL, which must match exactly once
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
@@ -278,13 +279,19 @@ def render_compose(template, app, weights=None, root=ROOT):
             item = weights[argument]
             return {"WEIGHTS": snapshot_path(item), "WEIGHTS_REPOSITORY": item["repository"],
                     "WEIGHTS_REVISION": item["revision"]}[kind]
-        if argument:
-            raise RenderError(f"{match.group(0)} takes no argument")
         if kind == "DOMAIN":
             domains = app.get("domains") or []
+            selector = "@DOMAIN@"
+            requirement = "exactly one domain"
+            if argument:
+                domains = [domain for domain in domains if domain.partition(".")[0] == argument]
+                selector = f"@DOMAIN({argument})@"
+                requirement = f"exactly one domain with first label {argument!r}"
             if len(domains) != 1:
-                raise RenderError(f"@DOMAIN@ needs exactly one domain; {label(app)} has {len(domains)}")
+                raise RenderError(f"{selector} needs {requirement}; {label(app)} matches {len(domains)}")
             return domains[0]
+        if argument:
+            raise RenderError(f"{match.group(0)} takes no argument")
         if kind.startswith("LOKI_"):
             field = kind.removeprefix("LOKI_").lower()
             loki = app.get("loki")

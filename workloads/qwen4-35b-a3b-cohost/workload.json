@@ -71,7 +71,88 @@
         "paddleocr-vl-1-6.usw10-d9.phala.com",
         "glm-ocr.usw10-d9.phala.com"
       ],
-      "gateway_domain": "dstack-fast-usw10.phala.network"
+      "gateway_domain": "dstack-fast-usw10.phala.network",
+      "loki": {
+        "source_id": "362b9e390b64a554fc446519829eb74f",
+        "cvm_name": "qwen4-cohost-usw10-fast"
+      }
+    },
+    {
+      "kms": "fast-eth",
+      "app_id": "12af0aa4f9c0a4ec8564cdbca7479cbf04c5ea97",
+      "domains": [
+        "qwen4-35b-a3b.usw10-61.phala.com",
+        "qwen-2-5-7b.usw10-61.phala.com",
+        "kev-4b.usw10-61.phala.com",
+        "qwen3-asr-1-7b.usw10-61.phala.com",
+        "qwen3-asr-0-6b.usw10-61.phala.com",
+        "xiaomi-ocr-0.usw10-61.phala.com",
+        "ovisocr3.usw10-61.phala.com",
+        "paddleocr-vl-1-6.usw10-61.phala.com",
+        "glm-ocr.usw10-61.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw10.phala.network",
+      "loki": {
+        "source_id": "3069981195f5fe586092b151c243d95b",
+        "cvm_name": "qwen4-cohost-usw10-61-fast"
+      }
     }
-  ]
+  ],
+  "weights": {
+    "qwen4-base": {
+      "repository": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+      "manifest": "weights/qwen4-base.sha256"
+    },
+    "qwen4-adapter": {
+      "repository": "PhalaCloud/Qwen4-35B-A3B-Uncensored-LoRA",
+      "revision": "80ad191424c8842981723b66fe1c789f1946b8a9",
+      "manifest": "weights/qwen4-adapter.sha256"
+    },
+    "qwen2-5-7b": {
+      "repository": "RedHatAI/Qwen2.5-7B-Instruct-FP8-dynamic",
+      "revision": "a4f1d5442ea284bc8e5a3b3e1a4d528f7d6caacb",
+      "manifest": "weights/qwen2-5-7b.sha256"
+    },
+    "kev-4b": {
+      "repository": "jaredpalmer/kev-4b",
+      "revision": "6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
+      "manifest": "weights/kev-4b.sha256"
+    },
+    "kev-base": {
+      "repository": "Qwen/Qwen3.5-4B-Base",
+      "revision": "1001bb4d826a52d1f399e183466143f4da7b741b",
+      "manifest": "weights/kev-base.sha256"
+    },
+    "qwen3-asr-17b": {
+      "repository": "Qwen/Qwen3-ASR-1.7B",
+      "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+      "manifest": "weights/qwen3-asr-17b.sha256"
+    },
+    "qwen3-asr-06b": {
+      "repository": "Qwen/Qwen3-ASR-0.6B",
+      "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+      "manifest": "weights/qwen3-asr-06b.sha256"
+    },
+    "xiaomi-ocr-0": {
+      "repository": "xiaomi-research/Xiaomi-OCR-0",
+      "revision": "bbd8cf8d21f256b3644b44cb860f3a7cecb93c30",
+      "manifest": "weights/xiaomi-ocr-0.sha256"
+    },
+    "ovisocr3": {
+      "repository": "ATH-MaaS/OvisOCR3",
+      "revision": "5b252386ba615bd464a5a26597560eaba87dae5c",
+      "manifest": "weights/ovisocr3.sha256"
+    },
+    "paddleocr-vl-1-6": {
+      "repository": "PaddlePaddle/PaddleOCR-VL-1.6",
+      "revision": "132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd",
+      "manifest": "weights/paddleocr-vl-1-6.sha256"
+    },
+    "glm-ocr": {
+      "repository": "zai-org/GLM-OCR",
+      "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
+      "manifest": "weights/glm-ocr.sha256"
+    }
+  }
 }
