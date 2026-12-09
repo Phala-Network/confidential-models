@@ -33,8 +33,9 @@ one compose hash. In `workload.json`:
 - the renderer sets `docker_compose_file`, `pre_launch_script`, `key_provider` and `key_provider_id`; workload.json
   never holds them, and unknown keys are refused.
 
-The template's placeholders include `@DOMAIN@` (the app's one domain), `@GATEWAY_DOMAIN@` and
-`@CONFIG_SHA256(NAME)@`. Apps using `@LOKI_SOURCE_ID@` or `@LOKI_CVM_NAME@` set their own `loki`
+The template's placeholders include `@DOMAIN@` (the app's one domain), `@DOMAIN(LABEL)@` (the unique domain
+with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@LOKI_SOURCE_ID@` or
+`@LOKI_CVM_NAME@` set their own `loki`
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
 

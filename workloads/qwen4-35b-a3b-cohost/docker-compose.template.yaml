@@ -1,41 +1,41 @@
-# usw10-d9 single-B300 cohost: Qwen4 + LoRA, Qwen2.5, Kev, 2 ASR, 4 OCR.
+# Single-B300 cohost: Qwen4 + LoRA, Qwen2.5, Kev, 2 ASR, 4 OCR.
 # One HAProxy, one dstack-ingress, one certificate per hostname.
 
-x-domain-qwen4-35b-a3b: &domain-qwen4-35b-a3b qwen4-35b-a3b.usw10-d9.phala.com
+x-domain-qwen4-35b-a3b: &domain-qwen4-35b-a3b "@DOMAIN(qwen4-35b-a3b)@"
 
-x-domain-qwen-2-5-7b: &domain-qwen-2-5-7b qwen-2-5-7b.usw10-d9.phala.com
+x-domain-qwen-2-5-7b: &domain-qwen-2-5-7b "@DOMAIN(qwen-2-5-7b)@"
 
-x-domain-kev-4b: &domain-kev-4b kev-4b.usw10-d9.phala.com
+x-domain-kev-4b: &domain-kev-4b "@DOMAIN(kev-4b)@"
 
-x-domain-qwen3-asr-1-7b: &domain-qwen3-asr-1-7b qwen3-asr-1-7b.usw10-d9.phala.com
+x-domain-qwen3-asr-1-7b: &domain-qwen3-asr-1-7b "@DOMAIN(qwen3-asr-1-7b)@"
 
-x-domain-qwen3-asr-0-6b: &domain-qwen3-asr-0-6b qwen3-asr-0-6b.usw10-d9.phala.com
+x-domain-qwen3-asr-0-6b: &domain-qwen3-asr-0-6b "@DOMAIN(qwen3-asr-0-6b)@"
 
-x-domain-xiaomi-ocr-0: &domain-xiaomi-ocr-0 xiaomi-ocr-0.usw10-d9.phala.com
+x-domain-xiaomi-ocr-0: &domain-xiaomi-ocr-0 "@DOMAIN(xiaomi-ocr-0)@"
 
-x-domain-ovisocr3: &domain-ovisocr3 ovisocr3.usw10-d9.phala.com
+x-domain-ovisocr3: &domain-ovisocr3 "@DOMAIN(ovisocr3)@"
 
-x-domain-paddleocr-vl-1-6: &domain-paddleocr-vl-1-6 paddleocr-vl-1-6.usw10-d9.phala.com
+x-domain-paddleocr-vl-1-6: &domain-paddleocr-vl-1-6 "@DOMAIN(paddleocr-vl-1-6)@"
 
-x-domain-glm-ocr: &domain-glm-ocr glm-ocr.usw10-d9.phala.com
+x-domain-glm-ocr: &domain-glm-ocr "@DOMAIN(glm-ocr)@"
 
-x-cert-path-qwen4-35b-a3b: &cert-path-qwen4-35b-a3b /evidences/cert-qwen4-35b-a3b.usw10-d9.phala.com.pem
+x-cert-path-qwen4-35b-a3b: &cert-path-qwen4-35b-a3b /evidences/cert-@DOMAIN(qwen4-35b-a3b)@.pem
 
-x-cert-path-qwen-2-5-7b: &cert-path-qwen-2-5-7b /evidences/cert-qwen-2-5-7b.usw10-d9.phala.com.pem
+x-cert-path-qwen-2-5-7b: &cert-path-qwen-2-5-7b /evidences/cert-@DOMAIN(qwen-2-5-7b)@.pem
 
-x-cert-path-kev-4b: &cert-path-kev-4b /evidences/cert-kev-4b.usw10-d9.phala.com.pem
+x-cert-path-kev-4b: &cert-path-kev-4b /evidences/cert-@DOMAIN(kev-4b)@.pem
 
-x-cert-path-qwen3-asr-1-7b: &cert-path-qwen3-asr-1-7b /evidences/cert-qwen3-asr-1-7b.usw10-d9.phala.com.pem
+x-cert-path-qwen3-asr-1-7b: &cert-path-qwen3-asr-1-7b /evidences/cert-@DOMAIN(qwen3-asr-1-7b)@.pem
 
-x-cert-path-qwen3-asr-0-6b: &cert-path-qwen3-asr-0-6b /evidences/cert-qwen3-asr-0-6b.usw10-d9.phala.com.pem
+x-cert-path-qwen3-asr-0-6b: &cert-path-qwen3-asr-0-6b /evidences/cert-@DOMAIN(qwen3-asr-0-6b)@.pem
 
-x-cert-path-xiaomi-ocr-0: &cert-path-xiaomi-ocr-0 /evidences/cert-xiaomi-ocr-0.usw10-d9.phala.com.pem
+x-cert-path-xiaomi-ocr-0: &cert-path-xiaomi-ocr-0 /evidences/cert-@DOMAIN(xiaomi-ocr-0)@.pem
 
-x-cert-path-ovisocr3: &cert-path-ovisocr3 /evidences/cert-ovisocr3.usw10-d9.phala.com.pem
+x-cert-path-ovisocr3: &cert-path-ovisocr3 /evidences/cert-@DOMAIN(ovisocr3)@.pem
 
-x-cert-path-paddleocr-vl-1-6: &cert-path-paddleocr-vl-1-6 /evidences/cert-paddleocr-vl-1-6.usw10-d9.phala.com.pem
+x-cert-path-paddleocr-vl-1-6: &cert-path-paddleocr-vl-1-6 /evidences/cert-@DOMAIN(paddleocr-vl-1-6)@.pem
 
-x-cert-path-glm-ocr: &cert-path-glm-ocr /evidences/cert-glm-ocr.usw10-d9.phala.com.pem
+x-cert-path-glm-ocr: &cert-path-glm-ocr /evidences/cert-@DOMAIN(glm-ocr)@.pem
 
 x-runtime-image: &runtime-image ghcr.io/phala-network/sglang:qwen4-phala-lora-3@sha256:c91fc2c537b08936b706e0c24b816b58628a209c8ef23b8ca49386ee31743174
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
@@ -44,72 +44,18 @@ x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e
 x-alloy-image: &alloy-image grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
 x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
 
-x-model-artifacts:
-  qwen4-base:
-    role: target
-    repository: &qwen4-base-repository Qwen/Qwen4-35B-A3B-FP8
-    revision: &qwen4-base-revision "4d35041fcd017a5608bd83bb65388757919d029c"
-    snapshot: &qwen4-base-snapshot /root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/4d35041fcd017a5608bd83bb65388757919d029c
+x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+x-weights-logging: &weights-logging
+  driver: journald
+  options:
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: 'false'
+    cache-max-size: 10m
+    cache-max-file: '3'
+    cache-compress: 'true'
 
-  qwen4-adapter:
-    role: adapter
-    repository: &qwen4-adapter-repository PhalaCloud/Qwen4-35B-A3B-Uncensored-LoRA
-    revision: &qwen4-adapter-revision "80ad191424c8842981723b66fe1c789f1946b8a9"
-    snapshot: &qwen4-adapter-snapshot /root/.cache/huggingface/hub/models--PhalaCloud--Qwen4-35B-A3B-Uncensored-LoRA/snapshots/80ad191424c8842981723b66fe1c789f1946b8a9
-
-  qwen2-5-7b:
-    role: target
-    repository: &qwen2-5-7b-repository RedHatAI/Qwen2.5-7B-Instruct-FP8-dynamic
-    revision: &qwen2-5-7b-revision "a4f1d5442ea284bc8e5a3b3e1a4d528f7d6caacb"
-    snapshot: &qwen2-5-7b-snapshot /root/.cache/huggingface/hub/models--RedHatAI--Qwen2.5-7B-Instruct-FP8-dynamic/snapshots/a4f1d5442ea284bc8e5a3b3e1a4d528f7d6caacb
-
-  kev-4b:
-    role: adapter
-    repository: &kev-4b-repository jaredpalmer/kev-4b
-    revision: &kev-4b-revision "6cfce5c2fa4b4bd64026336ab649c5ca78857d52"
-    snapshot: &kev-4b-snapshot /root/.cache/huggingface/hub/models--jaredpalmer--kev-4b/snapshots/6cfce5c2fa4b4bd64026336ab649c5ca78857d52
-
-  kev-base:
-    role: base
-    repository: &kev-base-repository Qwen/Qwen3.5-4B-Base
-    revision: &kev-base-revision "1001bb4d826a52d1f399e183466143f4da7b741b"
-    snapshot: &kev-base-snapshot /root/.cache/huggingface/hub/models--Qwen--Qwen3.5-4B-Base/snapshots/1001bb4d826a52d1f399e183466143f4da7b741b
-
-  qwen3-asr-17b:
-    role: target
-    repository: &qwen3-asr-17b-repository Qwen/Qwen3-ASR-1.7B
-    revision: &qwen3-asr-17b-revision "7278e1e70fe206f11671096ffdd38061171dd6e5"
-    snapshot: &qwen3-asr-17b-snapshot /root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-1.7B/snapshots/7278e1e70fe206f11671096ffdd38061171dd6e5
-
-  qwen3-asr-06b:
-    role: target
-    repository: &qwen3-asr-06b-repository Qwen/Qwen3-ASR-0.6B
-    revision: &qwen3-asr-06b-revision "5eb144179a02acc5e5ba31e748d22b0cf3e303b0"
-    snapshot: &qwen3-asr-06b-snapshot /root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-0.6B/snapshots/5eb144179a02acc5e5ba31e748d22b0cf3e303b0
-
-  xiaomi-ocr-0:
-    role: target
-    repository: &xiaomi-ocr-0-repository xiaomi-research/Xiaomi-OCR-0
-    revision: &xiaomi-ocr-0-revision "bbd8cf8d21f256b3644b44cb860f3a7cecb93c30"
-    snapshot: &xiaomi-ocr-0-snapshot /root/.cache/huggingface/hub/models--xiaomi-research--Xiaomi-OCR-0/snapshots/bbd8cf8d21f256b3644b44cb860f3a7cecb93c30
-
-  ovisocr3:
-    role: target
-    repository: &ovisocr3-repository ATH-MaaS/OvisOCR3
-    revision: &ovisocr3-revision "5b252386ba615bd464a5a26597560eaba87dae5c"
-    snapshot: &ovisocr3-snapshot /root/.cache/huggingface/hub/models--ATH-MaaS--OvisOCR3/snapshots/5b252386ba615bd464a5a26597560eaba87dae5c
-
-  paddleocr-vl-1-6:
-    role: target
-    repository: &paddleocr-vl-1-6-repository PaddlePaddle/PaddleOCR-VL-1.6
-    revision: &paddleocr-vl-1-6-revision "132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd"
-    snapshot: &paddleocr-vl-1-6-snapshot /root/.cache/huggingface/hub/models--PaddlePaddle--PaddleOCR-VL-1.6/snapshots/132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd
-
-  glm-ocr:
-    role: target
-    repository: &glm-ocr-repository zai-org/GLM-OCR
-    revision: &glm-ocr-revision "2e85a62840ccac27daa451df36c736c4636b8628"
-    snapshot: &glm-ocr-snapshot /root/.cache/huggingface/hub/models--zai-org--GLM-OCR/snapshots/2e85a62840ccac27daa451df36c736c4636b8628
 services:
   alloy-cvm-runtime:
     image: *alloy-image
@@ -141,7 +87,7 @@ services:
       target: /etc/alloy/config.alloy
     labels:
       config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
-      network.phala.loki-config-sha256: 87758b240de364b30eeb7e985c8ab50a25e46fef0dcbb5bcc39c1ccc4ac67b4f
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
     logging:
       driver: journald
       options:
@@ -183,7 +129,7 @@ services:
     - /run/log/journal:/run/log/journal:ro
     - /etc/machine-id:/etc/machine-id:ro
     labels:
-      network.phala.loki-config-sha256: 87758b240de364b30eeb7e985c8ab50a25e46fef0dcbb5bcc39c1ccc4ac67b4f
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
     logging:
       driver: journald
       options:
@@ -194,317 +140,300 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  verify-qwen4-base:
-    labels:
-      config-sha256-manifest-qwen4-base: "@CONFIG_SHA256(manifest-qwen4-base)@"
-    image: *runtime-image
-    container_name: verify-qwen4-base
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      [ "$$(find . -maxdepth 1 -name '*.safetensors' | wc -l)" -eq 33 ] || { echo 'qwen4-base shard count mismatch' >&2; exit 1; }
-      sha256sum -c --strict --quiet /etc/verify/qwen4-base.sha256
-      echo 'qwen4-base verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/4d35041fcd017a5608bd83bb65388757919d029c
+  prepare-weights-qwen4-base:
+    image: *weights-image
+    container_name: prepare-weights-qwen4-base
+    restart: "no"
+    entrypoint: [sh, /etc/weights/prepare.sh, qwen4-base, "@WEIGHTS_REPOSITORY(qwen4-base)@",
+                 "@WEIGHTS_REVISION(qwen4-base)@", /etc/weights/qwen4-base.sha256]
+    networks:
+    - weights-egress
     volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
     configs:
-    - source: manifest-qwen4-base
-      target: /etc/verify/qwen4-base.sha256
-    depends_on:
-      model-downloader-qwen4-35b-a3b:
-        condition: service_completed_successfully
-  verify-qwen4-adapter:
+    - source: weights-qwen4-base
+      target: /etc/weights/qwen4-base.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
     labels:
-      config-sha256-manifest-qwen4-adapter: "@CONFIG_SHA256(manifest-qwen4-adapter)@"
-    image: *runtime-image
-    container_name: verify-qwen4-adapter
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/qwen4-adapter.sha256
-      echo 'qwen4-adapter verified'
-    - verify
-    - /adapters
+      config-sha256-weights-qwen4-base: "@CONFIG_SHA256(weights-qwen4-base)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-qwen4-adapter:
+    image: *weights-image
+    container_name: prepare-weights-qwen4-adapter
+    restart: "no"
+    entrypoint: [sh, /etc/weights/prepare.sh, qwen4-adapter, "@WEIGHTS_REPOSITORY(qwen4-adapter)@",
+                 "@WEIGHTS_REVISION(qwen4-adapter)@", /etc/weights/qwen4-adapter.sha256]
+    networks:
+    - weights-egress
     volumes:
-    - adapters:/adapters:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
     configs:
-    - source: manifest-qwen4-adapter
-      target: /etc/verify/qwen4-adapter.sha256
-    depends_on:
-      adapter-fetch-qwen4-35b-a3b:
-        condition: service_completed_successfully
-  verify-qwen2-5-7b:
+    - source: weights-qwen4-adapter
+      target: /etc/weights/qwen4-adapter.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
     labels:
-      config-sha256-manifest-qwen2-5-7b: "@CONFIG_SHA256(manifest-qwen2-5-7b)@"
-    image: *runtime-image
-    container_name: verify-qwen2-5-7b
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/qwen2-5-7b.sha256
-      echo 'qwen2-5-7b verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--RedHatAI--Qwen2.5-7B-Instruct-FP8-dynamic/snapshots/a4f1d5442ea284bc8e5a3b3e1a4d528f7d6caacb
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-qwen2-5-7b
-      target: /etc/verify/qwen2-5-7b.sha256
-    depends_on:
-      model-downloader-qwen-2-5-7b:
-        condition: service_completed_successfully
-  verify-kev-4b:
-    labels:
-      config-sha256-manifest-kev-4b: "@CONFIG_SHA256(manifest-kev-4b)@"
-    image: *runtime-image
-    container_name: verify-kev-4b
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/kev-4b.sha256
-      echo 'kev-4b verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--jaredpalmer--kev-4b/snapshots/6cfce5c2fa4b4bd64026336ab649c5ca78857d52
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-kev-4b
-      target: /etc/verify/kev-4b.sha256
-    depends_on:
-      model-downloader-kev-4b:
-        condition: service_completed_successfully
-  verify-kev-base:
-    labels:
-      config-sha256-manifest-kev-base: "@CONFIG_SHA256(manifest-kev-base)@"
-    image: *runtime-image
-    container_name: verify-kev-base
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/kev-base.sha256
-      echo 'kev-base verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--Qwen--Qwen3.5-4B-Base/snapshots/1001bb4d826a52d1f399e183466143f4da7b741b
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-kev-base
-      target: /etc/verify/kev-base.sha256
-    depends_on:
-      model-downloader-kev-4b-base:
-        condition: service_completed_successfully
-  verify-qwen3-asr-17b:
-    labels:
-      config-sha256-manifest-qwen3-asr-17b: "@CONFIG_SHA256(manifest-qwen3-asr-17b)@"
-    image: *runtime-image
-    container_name: verify-qwen3-asr-17b
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/qwen3-asr-17b.sha256
-      echo 'qwen3-asr-17b verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-1.7B/snapshots/7278e1e70fe206f11671096ffdd38061171dd6e5
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-qwen3-asr-17b
-      target: /etc/verify/qwen3-asr-17b.sha256
-    depends_on:
-      model-downloader-qwen3-asr-1-7b:
-        condition: service_completed_successfully
-  verify-qwen3-asr-06b:
-    labels:
-      config-sha256-manifest-qwen3-asr-06b: "@CONFIG_SHA256(manifest-qwen3-asr-06b)@"
-    image: *runtime-image
-    container_name: verify-qwen3-asr-06b
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/qwen3-asr-06b.sha256
-      echo 'qwen3-asr-06b verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-0.6B/snapshots/5eb144179a02acc5e5ba31e748d22b0cf3e303b0
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-qwen3-asr-06b
-      target: /etc/verify/qwen3-asr-06b.sha256
-    depends_on:
-      model-downloader-qwen3-asr-0-6b:
-        condition: service_completed_successfully
-  verify-xiaomi-ocr-0:
-    labels:
-      config-sha256-manifest-xiaomi-ocr-0: "@CONFIG_SHA256(manifest-xiaomi-ocr-0)@"
-    image: *runtime-image
-    container_name: verify-xiaomi-ocr-0
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/xiaomi-ocr-0.sha256
-      echo 'xiaomi-ocr-0 verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--xiaomi-research--Xiaomi-OCR-0/snapshots/bbd8cf8d21f256b3644b44cb860f3a7cecb93c30
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-xiaomi-ocr-0
-      target: /etc/verify/xiaomi-ocr-0.sha256
-    depends_on:
-      model-downloader-xiaomi-ocr-0:
-        condition: service_completed_successfully
-  verify-ovisocr3:
-    labels:
-      config-sha256-manifest-ovisocr3: "@CONFIG_SHA256(manifest-ovisocr3)@"
-    image: *runtime-image
-    container_name: verify-ovisocr3
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/ovisocr3.sha256
-      echo 'ovisocr3 verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--ATH-MaaS--OvisOCR3/snapshots/5b252386ba615bd464a5a26597560eaba87dae5c
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-ovisocr3
-      target: /etc/verify/ovisocr3.sha256
-    depends_on:
-      model-downloader-ovisocr3:
-        condition: service_completed_successfully
-  verify-paddleocr-vl-16:
-    labels:
-      config-sha256-manifest-paddleocr-vl-16: "@CONFIG_SHA256(manifest-paddleocr-vl-16)@"
-    image: *runtime-image
-    container_name: verify-paddleocr-vl-16
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/paddleocr-vl-16.sha256
-      echo 'paddleocr-vl-16 verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--PaddlePaddle--PaddleOCR-VL-1.6/snapshots/132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-paddleocr-vl-16
-      target: /etc/verify/paddleocr-vl-16.sha256
-    depends_on:
-      model-downloader-paddleocr-vl-1-6:
-        condition: service_completed_successfully
-  verify-glm-ocr:
-    labels:
-      config-sha256-manifest-glm-ocr: "@CONFIG_SHA256(manifest-glm-ocr)@"
-    image: *runtime-image
-    container_name: verify-glm-ocr
-    restart: 'no'
-    network_mode: none
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |-
-      cd "$$1"
-      sha256sum -c --strict --quiet /etc/verify/glm-ocr.sha256
-      echo 'glm-ocr verified'
-    - verify
-    - /root/.cache/huggingface/hub/models--zai-org--GLM-OCR/snapshots/2e85a62840ccac27daa451df36c736c4636b8628
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: manifest-glm-ocr
-      target: /etc/verify/glm-ocr.sha256
-    depends_on:
-      model-downloader-glm-ocr:
-        condition: service_completed_successfully
-  model-downloader-qwen-2-5-7b:
-    image: *runtime-image
-    container_name: model-downloader-qwen-2-5-7b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *qwen2-5-7b-repository,
-      "--revision", *qwen2-5-7b-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
+      config-sha256-weights-qwen4-adapter: "@CONFIG_SHA256(weights-qwen4-adapter)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-qwen2-5-7b:
+    image: *weights-image
+    container_name: prepare-weights-qwen2-5-7b
+    restart: "no"
     depends_on:
       sglang-qwen4-35b-a3b:
         condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, qwen2-5-7b, "@WEIGHTS_REPOSITORY(qwen2-5-7b)@",
+                 "@WEIGHTS_REVISION(qwen2-5-7b)@", /etc/weights/qwen2-5-7b.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-qwen2-5-7b
+      target: /etc/weights/qwen2-5-7b.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-qwen2-5-7b: "@CONFIG_SHA256(weights-qwen2-5-7b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-kev-4b:
+    image: *weights-image
+    container_name: prepare-weights-kev-4b
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, kev-4b, "@WEIGHTS_REPOSITORY(kev-4b)@",
+                 "@WEIGHTS_REVISION(kev-4b)@", /etc/weights/kev-4b.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-kev-4b
+      target: /etc/weights/kev-4b.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-kev-4b: "@CONFIG_SHA256(weights-kev-4b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-kev-base:
+    image: *weights-image
+    container_name: prepare-weights-kev-base
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, kev-base, "@WEIGHTS_REPOSITORY(kev-base)@",
+                 "@WEIGHTS_REVISION(kev-base)@", /etc/weights/kev-base.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-kev-base
+      target: /etc/weights/kev-base.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-kev-base: "@CONFIG_SHA256(weights-kev-base)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-qwen3-asr-17b:
+    image: *weights-image
+    container_name: prepare-weights-qwen3-asr-17b
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, qwen3-asr-17b, "@WEIGHTS_REPOSITORY(qwen3-asr-17b)@",
+                 "@WEIGHTS_REVISION(qwen3-asr-17b)@", /etc/weights/qwen3-asr-17b.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-qwen3-asr-17b
+      target: /etc/weights/qwen3-asr-17b.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-qwen3-asr-17b: "@CONFIG_SHA256(weights-qwen3-asr-17b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-qwen3-asr-06b:
+    image: *weights-image
+    container_name: prepare-weights-qwen3-asr-06b
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, qwen3-asr-06b, "@WEIGHTS_REPOSITORY(qwen3-asr-06b)@",
+                 "@WEIGHTS_REVISION(qwen3-asr-06b)@", /etc/weights/qwen3-asr-06b.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-qwen3-asr-06b
+      target: /etc/weights/qwen3-asr-06b.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-qwen3-asr-06b: "@CONFIG_SHA256(weights-qwen3-asr-06b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-xiaomi-ocr-0:
+    image: *weights-image
+    container_name: prepare-weights-xiaomi-ocr-0
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, xiaomi-ocr-0, "@WEIGHTS_REPOSITORY(xiaomi-ocr-0)@",
+                 "@WEIGHTS_REVISION(xiaomi-ocr-0)@", /etc/weights/xiaomi-ocr-0.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-xiaomi-ocr-0
+      target: /etc/weights/xiaomi-ocr-0.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-xiaomi-ocr-0: "@CONFIG_SHA256(weights-xiaomi-ocr-0)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-ovisocr3:
+    image: *weights-image
+    container_name: prepare-weights-ovisocr3
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, ovisocr3, "@WEIGHTS_REPOSITORY(ovisocr3)@",
+                 "@WEIGHTS_REVISION(ovisocr3)@", /etc/weights/ovisocr3.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-ovisocr3
+      target: /etc/weights/ovisocr3.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-ovisocr3: "@CONFIG_SHA256(weights-ovisocr3)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-paddleocr-vl-1-6:
+    image: *weights-image
+    container_name: prepare-weights-paddleocr-vl-1-6
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, paddleocr-vl-1-6, "@WEIGHTS_REPOSITORY(paddleocr-vl-1-6)@",
+                 "@WEIGHTS_REVISION(paddleocr-vl-1-6)@", /etc/weights/paddleocr-vl-1-6.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-paddleocr-vl-1-6
+      target: /etc/weights/paddleocr-vl-1-6.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-paddleocr-vl-1-6: "@CONFIG_SHA256(weights-paddleocr-vl-1-6)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
+  prepare-weights-glm-ocr:
+    image: *weights-image
+    container_name: prepare-weights-glm-ocr
+    restart: "no"
+    depends_on:
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+    entrypoint: [sh, /etc/weights/prepare.sh, glm-ocr, "@WEIGHTS_REPOSITORY(glm-ocr)@",
+                 "@WEIGHTS_REVISION(glm-ocr)@", /etc/weights/glm-ocr.sha256]
+    networks:
+    - weights-egress
+    volumes:
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+    - source: weights-glm-ocr
+      target: /etc/weights/glm-ocr.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-prepare
+      target: /etc/weights/prepare.sh
+    labels:
+      config-sha256-weights-glm-ocr: "@CONFIG_SHA256(weights-glm-ocr)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    logging: *weights-logging
+
   sglang-qwen-2-5-7b:
     image: *runtime-image
     container_name: sglang-qwen-2-5-7b
     restart: always
     stop_grace_period: 2m
     depends_on:
-      model-downloader-qwen-2-5-7b:
-        condition: service_completed_successfully
       sglang-qwen4-35b-a3b:
         condition: service_healthy
-      verify-qwen2-5-7b:
+      prepare-weights-qwen2-5-7b:
         condition: service_completed_successfully
-    entrypoint: []
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/qwen2-5-7b.sha256 @WEIGHTS(qwen2-5-7b)@ && exec "$$@"', sglang-qwen-2-5-7b]
     command: [
       "sglang", "serve",
-      "--model-path", "/root/.cache/huggingface/hub/models--RedHatAI--Qwen2.5-7B-Instruct-FP8-dynamic/snapshots/a4f1d5442ea284bc8e5a3b3e1a4d528f7d6caacb",
+      "--model-path", "@WEIGHTS(qwen2-5-7b)@",
       "--served-model-name", "qwen/qwen-2.5-7b-instruct",
       "--host", "0.0.0.0",
       "--port", "30000",
@@ -547,12 +476,21 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/qwen-2-5-7b:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-qwen2-5-7b
+      target: /etc/weights/qwen2-5-7b.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:30000/ready"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-qwen2-5-7b: "@CONFIG_SHA256(weights-qwen2-5-7b)@"
     logging:
       driver: journald
       options:
@@ -596,66 +534,6 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-kev-4b:
-    image: *runtime-image
-    container_name: model-downloader-kev-4b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *kev-4b-repository,
-      "--revision", *kev-4b-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
-  model-downloader-kev-4b-base:
-    image: *runtime-image
-    container_name: model-downloader-kev-4b-base
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *kev-base-repository,
-      "--revision", *kev-base-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   kev-4b:
     image: ghcr.io/phala-network/kev:v0.1.2@sha256:eb2c281b14a40774da5268db58eed7d520dac40871ced0e3a7f6951be8615835
     container_name: kev-4b
@@ -664,19 +542,16 @@ services:
     depends_on:
       sglang-qwen-2-5-7b:
         condition: service_healthy
-      model-downloader-kev-4b:
+      prepare-weights-kev-4b:
         condition: service_completed_successfully
-      model-downloader-kev-4b-base:
+      prepare-weights-kev-base:
         condition: service_completed_successfully
-      verify-kev-4b:
-        condition: service_completed_successfully
-      verify-kev-base:
-        condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/kev-4b.sha256 @WEIGHTS(kev-4b)@ && sh /etc/weights/check.sh /etc/weights/kev-base.sha256 @WEIGHTS(kev-base)@ && exec "$$@"', kev-4b]
     command: [
       "python", "-m",
       "kev.serve",
-      "--run", "/root/.cache/huggingface/hub/models--jaredpalmer--kev-4b/snapshots/6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
-      "--fallback", "/root/.cache/huggingface/hub/models--jaredpalmer--kev-4b/snapshots/6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
+      "--run", "@WEIGHTS(kev-4b)@",
+      "--fallback", "@WEIGHTS(kev-4b)@",
       "--host", "0.0.0.0",
       "--port", "8008",
     ]
@@ -697,12 +572,24 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/kev-4b:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-kev-4b
+      target: /etc/weights/kev-4b.sha256
+    - source: weights-kev-base
+      target: /etc/weights/kev-base.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8008/openapi.json"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-kev-4b: "@CONFIG_SHA256(weights-kev-4b)@"
+      config-sha256-weights-kev-base: "@CONFIG_SHA256(weights-kev-base)@"
     logging:
       driver: journald
       options:
@@ -750,36 +637,6 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-qwen3-asr-1-7b:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-qwen3-asr-1-7b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *qwen3-asr-17b-repository,
-      "--revision", *qwen3-asr-17b-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-qwen3-asr-1-7b:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-qwen3-asr-1-7b
@@ -792,13 +649,11 @@ services:
       kev-4b:
         condition: service_healthy
         required: false
-      model-downloader-qwen3-asr-1-7b:
+      prepare-weights-qwen3-asr-17b:
         condition: service_completed_successfully
-        required: false
-      verify-qwen3-asr-17b:
-        condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/qwen3-asr-17b.sha256 @WEIGHTS(qwen3-asr-17b)@ && exec vllm serve "$$@"', vllm-qwen3-asr-1-7b]
     command: [
-      "/root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-1.7B/snapshots/7278e1e70fe206f11671096ffdd38061171dd6e5",
+      "@WEIGHTS(qwen3-asr-17b)@",
       "--served-model-name", "qwen/qwen3-asr-1.7b",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -819,12 +674,21 @@ services:
     ipc: host
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-qwen3-asr-17b
+      target: /etc/weights/qwen3-asr-17b.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-qwen3-asr-17b: "@CONFIG_SHA256(weights-qwen3-asr-17b)@"
     logging:
       driver: journald
       options:
@@ -874,36 +738,6 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-qwen3-asr-0-6b:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-qwen3-asr-0-6b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *qwen3-asr-06b-repository,
-      "--revision", *qwen3-asr-06b-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-qwen3-asr-0-6b:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-qwen3-asr-0-6b
@@ -916,13 +750,11 @@ services:
       vllm-qwen3-asr-1-7b:
         condition: service_healthy
         required: false
-      model-downloader-qwen3-asr-0-6b:
+      prepare-weights-qwen3-asr-06b:
         condition: service_completed_successfully
-        required: false
-      verify-qwen3-asr-06b:
-        condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/qwen3-asr-06b.sha256 @WEIGHTS(qwen3-asr-06b)@ && exec vllm serve "$$@"', vllm-qwen3-asr-0-6b]
     command: [
-      "/root/.cache/huggingface/hub/models--Qwen--Qwen3-ASR-0.6B/snapshots/5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+      "@WEIGHTS(qwen3-asr-06b)@",
       "--served-model-name", "qwen/qwen3-asr-0.6b",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -943,12 +775,21 @@ services:
     ipc: host
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-qwen3-asr-06b
+      target: /etc/weights/qwen3-asr-06b.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-qwen3-asr-06b: "@CONFIG_SHA256(weights-qwen3-asr-06b)@"
     logging:
       driver: journald
       options:
@@ -998,52 +839,20 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-xiaomi-ocr-0:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-xiaomi-ocr-0
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *xiaomi-ocr-0-repository,
-      "--revision", *xiaomi-ocr-0-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-xiaomi-ocr-0:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-xiaomi-ocr-0
     restart: unless-stopped
     stop_grace_period: 2m
     depends_on:
-      model-downloader-xiaomi-ocr-0:
-        condition: service_completed_successfully
-        required: false
       vllm-qwen3-asr-0-6b:
         condition: service_healthy
         required: false
-      verify-xiaomi-ocr-0:
+      prepare-weights-xiaomi-ocr-0:
         condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/xiaomi-ocr-0.sha256 @WEIGHTS(xiaomi-ocr-0)@ && exec vllm serve "$$@"', vllm-xiaomi-ocr-0]
     command: [
-      "/root/.cache/huggingface/hub/models--xiaomi-research--Xiaomi-OCR-0/snapshots/bbd8cf8d21f256b3644b44cb860f3a7cecb93c30",
+      "@WEIGHTS(xiaomi-ocr-0)@",
       "--served-model-name", "xiaomi-research/xiaomi-ocr-0",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -1069,12 +878,21 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/xiaomi-ocr-0:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-xiaomi-ocr-0
+      target: /etc/weights/xiaomi-ocr-0.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-xiaomi-ocr-0: "@CONFIG_SHA256(weights-xiaomi-ocr-0)@"
     logging:
       driver: journald
       options:
@@ -1124,52 +942,20 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-ovisocr3:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-ovisocr3
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *ovisocr3-repository,
-      "--revision", *ovisocr3-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-ovisocr3:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-ovisocr3
     restart: unless-stopped
     stop_grace_period: 2m
     depends_on:
-      model-downloader-ovisocr3:
-        condition: service_completed_successfully
-        required: false
       vllm-xiaomi-ocr-0:
         condition: service_healthy
         required: false
-      verify-ovisocr3:
+      prepare-weights-ovisocr3:
         condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/ovisocr3.sha256 @WEIGHTS(ovisocr3)@ && exec vllm serve "$$@"', vllm-ovisocr3]
     command: [
-      "/root/.cache/huggingface/hub/models--ATH-MaaS--OvisOCR3/snapshots/5b252386ba615bd464a5a26597560eaba87dae5c",
+      "@WEIGHTS(ovisocr3)@",
       "--served-model-name", "ath-maas/ovisocr3",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -1195,12 +981,21 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/ovisocr3:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-ovisocr3
+      target: /etc/weights/ovisocr3.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-ovisocr3: "@CONFIG_SHA256(weights-ovisocr3)@"
     logging:
       driver: journald
       options:
@@ -1250,52 +1045,20 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-paddleocr-vl-1-6:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-paddleocr-vl-1-6
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *paddleocr-vl-1-6-repository,
-      "--revision", *paddleocr-vl-1-6-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-paddleocr-vl-1-6:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-paddleocr-vl-1-6
     restart: unless-stopped
     stop_grace_period: 2m
     depends_on:
-      model-downloader-paddleocr-vl-1-6:
-        condition: service_completed_successfully
-        required: false
       vllm-ovisocr3:
         condition: service_healthy
         required: false
-      verify-paddleocr-vl-16:
+      prepare-weights-paddleocr-vl-1-6:
         condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/paddleocr-vl-1-6.sha256 @WEIGHTS(paddleocr-vl-1-6)@ && exec vllm serve "$$@"', vllm-paddleocr-vl-1-6]
     command: [
-      "/root/.cache/huggingface/hub/models--PaddlePaddle--PaddleOCR-VL-1.6/snapshots/132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd",
+      "@WEIGHTS(paddleocr-vl-1-6)@",
       "--served-model-name", "paddlepaddle/paddleocr-vl-1.6",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -1322,12 +1085,21 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/paddleocr-vl-1-6:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-paddleocr-vl-1-6
+      target: /etc/weights/paddleocr-vl-1-6.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-paddleocr-vl-1-6: "@CONFIG_SHA256(weights-paddleocr-vl-1-6)@"
     logging:
       driver: journald
       options:
@@ -1377,52 +1149,20 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-glm-ocr:
-    image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
-    container_name: model-downloader-glm-ocr
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *glm-ocr-repository,
-      "--revision", *glm-ocr-revision,
-      "--max-workers", "2",
-    ]
-    environment:
-      HF_HOME: /root/.cache/huggingface
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface:/root/.cache/huggingface
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-    depends_on:
-      sglang-qwen4-35b-a3b:
-        condition: service_healthy
   vllm-glm-ocr:
     image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
     container_name: vllm-glm-ocr
     restart: unless-stopped
     stop_grace_period: 2m
     depends_on:
-      model-downloader-glm-ocr:
-        condition: service_completed_successfully
-        required: false
       vllm-paddleocr-vl-1-6:
         condition: service_healthy
         required: false
-      verify-glm-ocr:
+      prepare-weights-glm-ocr:
         condition: service_completed_successfully
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/glm-ocr.sha256 @WEIGHTS(glm-ocr)@ && exec vllm serve "$$@"', vllm-glm-ocr]
     command: [
-      "/root/.cache/huggingface/hub/models--zai-org--GLM-OCR/snapshots/2e85a62840ccac27daa451df36c736c4636b8628",
+      "@WEIGHTS(glm-ocr)@",
       "--served-model-name", "zai-org/glm-ocr",
       "--host", "0.0.0.0",
       "--port", "8000",
@@ -1448,12 +1188,21 @@ services:
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
     - /var/volatile/dstack/persistent/runtime-cache/glm-ocr-dstack065:/runtime-cache
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    configs:
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-glm-ocr
+      target: /etc/weights/glm-ocr.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 30m
+    labels:
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-glm-ocr: "@CONFIG_SHA256(weights-glm-ocr)@"
     logging:
       driver: journald
       options:
@@ -1524,24 +1273,24 @@ services:
       PROXY_CONNECT_TIMEOUT: 600s
       PORT: '443'
       DOMAINS: |
-        qwen-2-5-7b.usw10-d9.phala.com
-        kev-4b.usw10-d9.phala.com
-        qwen3-asr-1-7b.usw10-d9.phala.com
-        qwen3-asr-0-6b.usw10-d9.phala.com
-        xiaomi-ocr-0.usw10-d9.phala.com
-        ovisocr3.usw10-d9.phala.com
-        paddleocr-vl-1-6.usw10-d9.phala.com
-        glm-ocr.usw10-d9.phala.com
+        @DOMAIN(qwen-2-5-7b)@
+        @DOMAIN(kev-4b)@
+        @DOMAIN(qwen3-asr-1-7b)@
+        @DOMAIN(qwen3-asr-0-6b)@
+        @DOMAIN(xiaomi-ocr-0)@
+        @DOMAIN(ovisocr3)@
+        @DOMAIN(paddleocr-vl-1-6)@
+        @DOMAIN(glm-ocr)@
       ROUTING_MAP: |-
-        qwen4-35b-a3b.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:80
-        qwen-2-5-7b.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:88
-        kev-4b.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:81
-        qwen3-asr-1-7b.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:82
-        qwen3-asr-0-6b.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:83
-        xiaomi-ocr-0.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:84
-        ovisocr3.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:85
-        paddleocr-vl-1-6.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:86
-        glm-ocr.usw10-d9.phala.com=haproxy-qwen4-35b-a3b:87
+        @DOMAIN(qwen4-35b-a3b)@=haproxy-qwen4-35b-a3b:80
+        @DOMAIN(qwen-2-5-7b)@=haproxy-qwen4-35b-a3b:88
+        @DOMAIN(kev-4b)@=haproxy-qwen4-35b-a3b:81
+        @DOMAIN(qwen3-asr-1-7b)@=haproxy-qwen4-35b-a3b:82
+        @DOMAIN(qwen3-asr-0-6b)@=haproxy-qwen4-35b-a3b:83
+        @DOMAIN(xiaomi-ocr-0)@=haproxy-qwen4-35b-a3b:84
+        @DOMAIN(ovisocr3)@=haproxy-qwen4-35b-a3b:85
+        @DOMAIN(paddleocr-vl-1-6)@=haproxy-qwen4-35b-a3b:86
+        @DOMAIN(glm-ocr)@=haproxy-qwen4-35b-a3b:87
     ports:
     - 443:443
     networks:
@@ -1561,132 +1310,24 @@ services:
         cache-max-size: 10m
         cache-max-file: '3'
         cache-compress: 'true'
-  model-downloader-qwen4-35b-a3b:
-    image: *runtime-image
-    container_name: model-downloader-qwen4-35b-a3b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      *qwen4-base-repository,
-      "--revision", *qwen4-base-revision,
-      "--max-workers", "24",
-    ]
-    environment:
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-      HF_HOME: /root/.cache/huggingface
-    networks:
-    - model-egress
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-  base-verify-qwen4-35b-a3b:
-    labels:
-      config-sha256-qwen4-35b-a3b-base-files-fp8-1m: "@CONFIG_SHA256(qwen4-35b-a3b-base-files-fp8-1m)@"
-    image: *runtime-image
-    container_name: base-verify-qwen4-35b-a3b
-    restart: 'no'
-    depends_on:
-      model-downloader-qwen4-35b-a3b:
-        condition: service_completed_successfully
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |
-      list=/etc/qwen4/base.sha256
-      cd "$$1"
-      [ "$$(find . -maxdepth 1 -name '*.safetensors' | wc -l)" -eq 33 ] || {
-        echo "Qwen4 base shard count mismatch" >&2
-        exit 1
-      }
-      sha256sum -c --strict --quiet "$$list"
-      echo "Qwen4 base verified (33 weight shards and 22 other files)"
-    - verify-base
-    - /root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/4d35041fcd017a5608bd83bb65388757919d029c
-    network_mode: none
-    volumes:
-    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    configs:
-    - source: qwen4-35b-a3b-base-files-fp8-1m
-      target: /etc/qwen4/base.sha256
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
-  adapter-fetch-qwen4-35b-a3b:
-    image: *runtime-image
-    container_name: adapter-fetch-qwen4-35b-a3b
-    restart: 'no'
-    entrypoint:
-    - hf
-    - download
-    command: [
-      "PhalaCloud/Qwen4-35B-A3B-Uncensored-LoRA", "unc-r3-b718109a/adapter_model.safetensors",
-      "unc-r3-b718109a/adapter_config.json",
-      "--revision", "80ad191424c8842981723b66fe1c789f1946b8a9",
-      "--local-dir", "/adapters",
-    ]
-    environment:
-      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
-    networks:
-    - model-egress
-    volumes:
-    - adapters:/adapters
-    logging:
-      driver: journald
-      options:
-        tag: '{{.Name}}'
-        mode: non-blocking
-        max-buffer-size: 8m
-        cache-disabled: 'false'
-        cache-max-size: 10m
-        cache-max-file: '3'
-        cache-compress: 'true'
   sglang-qwen4-35b-a3b:
     labels:
-      config-sha256-qwen4-35b-a3b-adapter-files: "@CONFIG_SHA256(qwen4-35b-a3b-adapter-files)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-qwen4-adapter: "@CONFIG_SHA256(weights-qwen4-adapter)@"
+      config-sha256-weights-qwen4-base: "@CONFIG_SHA256(weights-qwen4-base)@"
     image: *runtime-image
     container_name: sglang-qwen4-35b-a3b
     restart: always
     stop_grace_period: 10m
     depends_on:
-      base-verify-qwen4-35b-a3b:
+      prepare-weights-qwen4-adapter:
         condition: service_completed_successfully
-      adapter-fetch-qwen4-35b-a3b:
+      prepare-weights-qwen4-base:
         condition: service_completed_successfully
-      verify-qwen4-base:
-        condition: service_completed_successfully
-      verify-qwen4-adapter:
-        condition: service_completed_successfully
-    entrypoint:
-    - /bin/sh
-    - -ec
-    - |
-      cd "$$1"
-      sha256sum -c --strict /etc/qwen4/adapter.sha256
-      shift
-      exec "$$@"
-    - verify-adapter
-    - /adapters/unc-r3-b718109a
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/qwen4-adapter.sha256 @WEIGHTS(qwen4-adapter)@ && sh /etc/weights/check.sh /etc/weights/qwen4-base.sha256 @WEIGHTS(qwen4-base)@ && exec "$$@"', sglang-qwen4-35b-a3b]
     command: [
       "sglang", "serve",
-      "--model-path", "/root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/4d35041fcd017a5608bd83bb65388757919d029c",
+      "--model-path", "@WEIGHTS(qwen4-base)@",
       "--trust-remote-code",
       "--served-model-name", "qwen/qwen4-35b-a3b",
       "--host", "0.0.0.0",
@@ -1694,7 +1335,7 @@ services:
       "--tp", "1",
       "--qsa-indexer-dtype", "fp8_e4m3",
       "--no-ple-offload-embedding",
-      "--kv-cache-dtype", "bf16",
+      "--kv-cache-dtype", "fp8_e4m3",
       "--linear-attn-prefill-backend", "flashinfer",
       "--linear-attn-decode-backend", "flashinfer",
       "--mamba-ssm-dtype", "bfloat16",
@@ -1713,13 +1354,13 @@ services:
       "--lora-strict-loading",
       "--max-lora-rank", "1",
       "--max-loras-per-batch", "2",
-      "--lora-paths", "unc-r3-b718109a=/adapters/unc-r3-b718109a",
+      "--lora-paths", "unc-r3-b718109a=@WEIGHTS(qwen4-adapter)@/unc-r3-b718109a",
       "--enable-metrics",
       "--enable-cache-report",
       "--uvicorn-access-log-exclude-prefixes", "/metrics",
       "/health", "/ready",
       "--mem-fraction-static", "0.70",
-      "--max-total-tokens", "3145728",
+      "--max-total-tokens", "5242880",
     ]
     environment:
       NVIDIA_VISIBLE_DEVICES: all
@@ -1748,10 +1389,14 @@ services:
     - image-egress
     volumes:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/root/.cache/huggingface/hub:ro
-    - adapters:/adapters:ro
+    - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
     configs:
-    - source: qwen4-35b-a3b-adapter-files
-      target: /etc/qwen4/adapter.sha256
+    - source: weights-check
+      target: /etc/weights/check.sh
+    - source: weights-qwen4-adapter
+      target: /etc/weights/qwen4-adapter.sha256
+    - source: weights-qwen4-base
+      target: /etc/weights/qwen4-base.sha256
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "10", "--output", "/dev/null", "http://127.0.0.1:30000/ready"]
       interval: 30s
@@ -1804,9 +1449,28 @@ services:
     container_name: haproxy-qwen4-35b-a3b
     restart: always
     stop_grace_period: 30s
+    # Deploy uses the primary origin to decide when to restore all routes.
     depends_on:
       phala-inference-guard-qwen4-35b-a3b:
         condition: service_started
+      sglang-qwen4-35b-a3b:
+        condition: service_healthy
+      sglang-qwen-2-5-7b:
+        condition: service_healthy
+      kev-4b:
+        condition: service_healthy
+      vllm-qwen3-asr-1-7b:
+        condition: service_healthy
+      vllm-qwen3-asr-0-6b:
+        condition: service_healthy
+      vllm-xiaomi-ocr-0:
+        condition: service_healthy
+      vllm-ovisocr3:
+        condition: service_healthy
+      vllm-paddleocr-vl-1-6:
+        condition: service_healthy
+      vllm-glm-ocr:
+        condition: service_healthy
     command: sh -c "crond && haproxy -W -f /usr/local/etc/haproxy/haproxy.cfg"
     environment:
       TOKEN: ${TOKEN:?Node-specific TOKEN is required}
@@ -1844,7 +1508,6 @@ services:
       config-sha256-haproxy-logrotate-qwen4-35b-a3b: "@CONFIG_SHA256(haproxy-logrotate-qwen4-35b-a3b)@"
       network.phala.haproxy-config-sha256: e99a446ad26691b3c95c7da1d26b6fb0d4730ad35f8d6e94d50e2f8a5c4259d8
 volumes:
-  adapters: {}
   alloy-cvm-runtime-state: {}
   cvm-log-collector-state: {}
   cert-data-qwen4-35b-a3b: {}
@@ -1853,7 +1516,7 @@ networks:
   public-ingress: {}
   serving-private:
     internal: true
-  model-egress: {}
+  weights-egress: {}
   image-egress: {}
   monitoring-egress: {}
   default: {}
@@ -1885,10 +1548,11 @@ configs:
         }
       }
       loki.write "cpu04" {
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
         endpoint {
-          url = "https://grafana.phala.network/loki-onboard/push/362b9e390b64a554fc446519829eb74f/loki/api/v1/push"
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
           basic_auth {
-            username = "362b9e390b64a554fc446519829eb74f"
+            username = "@LOKI_SOURCE_ID@"
             password = sys.env("LOKI_WRITE_PASSWORD")
           }
           follow_redirects = false
@@ -1901,308 +1565,45 @@ configs:
           retry_on_http_429 = true
         }
       }
-  manifest-qwen4-base:
+  weights-qwen4-base:
     content: |
-      fa5804ff25fd78bb4346fabeb760e2696fa9f282b8ea13e266c87c4ad72ce605  .gitattributes
-      bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a  LICENSE
-      2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75  README-tokenizer.md
-      7a4ed5c8ad13e436a5810869f8c093cbbc9df206b36ad4336f00bd07c1121b45  README.md
-      fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f  config.json
-      8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa  configuration.json
-      65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7  encoding_qwen4.py
-      fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc  generation_config.json
-      590b39795890b183ec2611a98426cb940769ab4ed0ec99d37c1483dc93250554  model-00001-of-00033.safetensors
-      1b259768572b67f4d552398fd02d9392c6b97541473bcac720cdfd80357d8a0d  model-00002-of-00033.safetensors
-      7232efe5ad1b509f5395b4161fb53de238432e35c72b0e97ff441ccac0840053  model-00003-of-00033.safetensors
-      4edb8b804706f1c2c079846688cdeb317cbd71517e5f66626a48f4e31899f3ca  model-00004-of-00033.safetensors
-      2f7cf2fbc45bb3a070e7a1fe06d351485a2ce24078a211986a6af3b68989aa1b  model-00005-of-00033.safetensors
-      65b02d642526b9c88498b226e6fe268ad28013e8885ed325847d1e49e758376d  model-00006-of-00033.safetensors
-      14c77631d60cf2bbcf18de77ed508943194b52a5653a3f1777d02fce7002f95f  model-00007-of-00033.safetensors
-      0c1f67f91b7427f3302d025fb83e82e06664c39dec09d894b2ac0014b78611a3  model-00008-of-00033.safetensors
-      f4e6292823969e6255073f9d4512ee1b9730ccf5514c1bbafc4beab2f39dbba6  model-00009-of-00033.safetensors
-      25bca5d4e2298594af8968bea60b4ca6031c2d7f97aafb47b41636114c349d8d  model-00010-of-00033.safetensors
-      dcf8a4a0de7b8ec037346419730efa457c6c9af816e0e1b7793c3e2f3612e3f8  model-00011-of-00033.safetensors
-      0fe1c383327a46b88fb6d5b575b625a9bf25de4186c2944186655846d6c4eef0  model-00012-of-00033.safetensors
-      1ccd75d58b0acbbcd293bf880ff22cd9410a2af8ae8cd0c3d7e506f57b085d8c  model-00013-of-00033.safetensors
-      7fedd361d91743099116970af1618aed011337eab391bc9ea4910cb3a485fee5  model-00014-of-00033.safetensors
-      1f701e139138ea97f8d78224f15a4238906cc8bdff7a636cf98e41159eabe6cb  model-00015-of-00033.safetensors
-      994f5895c63e83e04094fe0d1de00d1952c5d9fcf1ed6a0aa8e2456e54868027  model-00016-of-00033.safetensors
-      e18e5f4039ec4a64fa876679544cddde10a9391a229a42c3f49b73f7e825d5cf  model-00017-of-00033.safetensors
-      c8064280afc7f6f5db62a0b440fab295143bbb733206c70c0fdcc9ba03f34d25  model-00018-of-00033.safetensors
-      2638b74dec33c509cc40747582221690321afc7a137ad73e23e6b603033745da  model-00019-of-00033.safetensors
-      a7a852d73d7f667ec5dc8134e905aefc481bcaf37c59be99cc637cd76f5a1274  model-00020-of-00033.safetensors
-      b274bbd769a5336ae1d0349429d559f5d3856359be3bded0ae24b6801f055fb2  model-00021-of-00033.safetensors
-      4688193b50b7c161d9eec8c54517f7daa780efce5e55b6d91b2943bc430de7f4  model-00022-of-00033.safetensors
-      c0b41f8fdcea2908d02fb919d16251b13c7a8cb8e9ed0b474a5ec5dcf855f596  model-00023-of-00033.safetensors
-      0f751896eeb14d9a1d2b1d5e06d5bcff6286ac2dd9c42c6f19a53184c0d1b1ab  model-00024-of-00033.safetensors
-      1fcc83952a05816836530bce4eb7157a4205b88bb6f98a115b2b92c5ace8c9b9  model-00025-of-00033.safetensors
-      eea002917b42fc5943672758014f188b0367834ae89e05c25703580045292891  model-00026-of-00033.safetensors
-      99c8abd88da7007b948b3f247c7376b1fb57caf6cb2c6a47ccb68589f5820180  model-00027-of-00033.safetensors
-      90df3470c7652c5e9afd5a9b31df9dc249fd0d5e08314d50fde5f8bda69f81f5  model-00028-of-00033.safetensors
-      fb4b395a1b844972323c5d23963643b5a014373f0ed5ebe0f958e6bfdd0900f5  model-00029-of-00033.safetensors
-      056888b2ef57e7e69a7ca0af343189f766272c7984835fb486ba40edae4ffe92  model-00030-of-00033.safetensors
-      6385e3652e9c88b27815a6691cbae6fec1050d811df4241acfd972b3f8a62b13  model-00031-of-00033.safetensors
-      7ad456cde15e2595153a58985c5fc7adc7173f0d848b1b80d83d8cb65d4c82b7  model-00032-of-00033.safetensors
-      bce1b59b7063c104c42f02f646120f041233cf26f05ecaf59ad9e7207a96cc4c  model-00033-of-00033.safetensors
-      2b2c439ee21216b63d9fb49fe214c37f527077f4b40454a34c6e87ced12c0d28  model.safetensors.index.json
-      87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b  preprocessor_config.json
-      8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8  processing_qwen4.py
-      7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af  processor_config.json
-      c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05  qwen4_detector.py
-      8dde380a6405e935f5de16a99eb61c824f3f814dd1ed298784c72babb7a03cdd  tiktoken.model
-      ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18  tokenization_qwen4.py
-      33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0  tokenizer-compat/chat_template.jinja
-      c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd  tokenizer-compat/merges.txt
-      acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e  tokenizer-compat/tokenizer.json
-      316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9  tokenizer-compat/tokenizer_config.json
-      af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42  tokenizer-compat/vocab.json
-      905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15  tokenizer_config.json
-      c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a  video_preprocessor_config.json
-  manifest-qwen4-adapter:
+      @WEIGHTS_MANIFEST(qwen4-base)@
+  weights-qwen4-adapter:
     content: |
-      c7aaf73f0674748983e1dc0ef9497a3fd6888b2f9b1066e6c2d7b5657d1b7e59  unc-r3-b718109a/adapter_config.json
-      b718109ad43856802c8c5768fb02f45d3da4c204e9df915af6430082533bbff6  unc-r3-b718109a/adapter_model.safetensors
-  manifest-qwen2-5-7b:
+      @WEIGHTS_MANIFEST(qwen4-adapter)@
+  weights-qwen2-5-7b:
     content: |
-      34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930  .gitattributes
-      ebd2e2b0c5357172f35aafa6570f7222975681d00984575b22f9f4a937a072fb  README.md
-      58b54bbe36fc752f79a24a271ef66a0a0830054b4dfad94bde757d851968060b  added_tokens.json
-      3a42c4959e22c96c47903eaceda50dd2a30a37963df50995e2b9aa24f81ac37c  config.json
-      1b4b70ca0d6e528351e4abe72578045f01e098ee4de3790ff377136fb6dceb4d  generation_config.json
-      8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  merges.txt
-      a1be54a350343ad3bf0ca6143e2a2d829780a782a377403b3dbcc093c86d3e21  model-00001-of-00002.safetensors
-      9b94b337a5bb736dbd3a519257a66026bb6d002ca90c3f87ff62c8c6ebf7dc4f  model-00002-of-00002.safetensors
-      9032d296d5fdc3b749bdd1d5e5353e4d6545b908376d2e40c6f0c7081d786329  model.safetensors.index.json
-      75e333af59f16155175766349969bd1e7489d84dcbf6ebdd331493edef107acd  recipe.yaml
-      76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd  special_tokens_map.json
-      913950e4971737031da511cdd1b410daae4566f62eb845b3975bca5a102323d8  tokenizer.json
-      7e88129d9769a0b14b1587a7d5e829fe93ac0e1511636471fdfc0811951418e6  tokenizer_config.json
-      ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  vocab.json
-  manifest-kev-4b:
+      @WEIGHTS_MANIFEST(qwen2-5-7b)@
+  weights-kev-4b:
     content: |
-      34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930  .gitattributes
-      e423ce0e3caf0a1e6ff996a58522946a97711e0439c5fea332a8861b02498435  README.md
-      8a05dfd6c5e7f61a62e6db5d8de8093a8dbbd105aa7ee7b5e7b73f6249f45617  adapter_config.json
-      90e817356246e7f18bfa7ca3d31794cd4fbeb3332a66a84cb51d9ceae925f2b2  adapter_model.safetensors
-      c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680  added_tokens.json
-      dd633435998ecc751ac538717a3742e32149500fabf7d7276287dbf0693f347c  head.pt
-      8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  merges.txt
-      7aa999a629f25d93713950d6fb39d0b4c37fe8a9f43d2673a79c4c455d42b26a  provenance.json
-      c28c365684ebc739d93c51d7ee881e3c589e2633deb3b42f4818b149b4c43ab2  result.json
-      6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9  special_tokens_map.json
-      06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  tokenizer.json
-      8671bed7c852ce9e661be94f179a7b4ffd091c2a65aea0363e5501c20318ee45  tokenizer_config.json
-      28fa8dd2d35401e811cceaab1be831d365dbeefc635ed1b51ddf578813b16126  train.log
-      005f939bef00274f49f15282dfa60543f5f82e781268f3c12d8ceeacb9f61f30  training_config.json
-      a75fa00aa5b365b042c16d7b164b14b667d06183a6c6b4c14e8a81b017b57729  training_metrics.json
-      ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  vocab.json
-  manifest-kev-base:
+      @WEIGHTS_MANIFEST(kev-4b)@
+  weights-kev-base:
     content: |
-      34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930  .gitattributes
-      50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32  LICENSE
-      76ead24ea3de5a52610c755ffa0b6e7cb51e3c413f124a3776bc6f16b694474e  README.md
-      ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670  config.json
-      a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d  merges.txt
-      df547074dce70532a0493e5433152bd17a65efb89088cfabc2e7e2371a93d712  model.safetensors-00001-of-00002.safetensors
-      590fbaac095dd31db886c322d9d2f7df47777966391acf306ddddc3e4e3a15ef  model.safetensors-00002-of-00002.safetensors
-      eae340074abb0a5f31a6621f7ae8e8248a7c1790df04a722c4e4b70c2a6d1dbb  model.safetensors.index.json
-      27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516  preprocessor_config.json
-      fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927  tokenizer.json
-      3891e840d7dc5fca0af33d3a25083a735e36fe06214e3f707024820cb6b9f89c  tokenizer_config.json
-      d039cd7d88b3502a99edd455496b75b44ecf7dd3b3669748bafac37e6cecc085  video_preprocessor_config.json
-      ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003  vocab.json
-  manifest-qwen3-asr-17b:
+      @WEIGHTS_MANIFEST(kev-base)@
+  weights-qwen3-asr-17b:
     content: |
-      11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361  .gitattributes
-      5058416891bc47a2051557765997e8c42f8eb78a0e33c3e775bd17d4b0ba4d50  README.md
-      75a8cfca24f00de72d796fbfed6858fc9614ef3dabd8696684cc3bc03a9c58ff  chat_template.json
-      2e74a751548b8ad7d7526d29365ad8144c345d8b412b1152d25dc6698452712f  config.json
-      1da527824d81e07118facff437e03f2e24a23311e3bdeb2368973fe77e5f275c  generation_config.json
-      8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  merges.txt
-      a4cd1f1a04d90b757dc7f7dd26254e69a013b19e80efe590a83c6a3bde8608d6  model-00001-of-00002.safetensors
-      6e0b9d9e09e2e0238e7ef3cc8a484ab387e91b90f1900bedf88bc92d7929ccfc  model-00002-of-00002.safetensors
-      f994739fe38e5210b9e3e8ce6c6307315e2ceac3cb630e7b7414d69dce520f60  model.safetensors.index.json
-      45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d  preprocessor_config.json
-      4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c  tokenizer_config.json
-      ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  vocab.json
-  manifest-qwen3-asr-06b:
+      @WEIGHTS_MANIFEST(qwen3-asr-17b)@
+  weights-qwen3-asr-06b:
     content: |
-      11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361  .gitattributes
-      5058416891bc47a2051557765997e8c42f8eb78a0e33c3e775bd17d4b0ba4d50  README.md
-      75a8cfca24f00de72d796fbfed6858fc9614ef3dabd8696684cc3bc03a9c58ff  chat_template.json
-      76d3ae4601ce939830b2517f4a6cadb86cc51316c3900af6b020b051c21a478c  config.json
-      1da527824d81e07118facff437e03f2e24a23311e3bdeb2368973fe77e5f275c  generation_config.json
-      8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5  merges.txt
-      79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea  model.safetensors
-      45e120a4eda2c20c5d7f2ea9354e63536bf35e27aa573fb7cdf78017b378770d  preprocessor_config.json
-      4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c  tokenizer_config.json
-      ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  vocab.json
-  manifest-xiaomi-ocr-0:
+      @WEIGHTS_MANIFEST(qwen3-asr-06b)@
+  weights-xiaomi-ocr-0:
     content: |
-      2ef14d11ac9d0e4d240e6e5606ebc974ea1ca9da57dd8bd20f56a8a23523eb0f  .eval_results/real5_omnidocbench.yaml
-      c4c3e489d81d97261d3e8645ad08c7214065f7a87717fe47ab580eeb62ec216f  .gitattributes
-      54f2dbecfe9aa354da5a568ec555f2ca5c2d9b06ec2c8cd54b882af516625d46  README.md
-      807bfd9f58781b5938f35ccfcbcc4e9a2b21a32933ae58a00f137f8b347a1d01  README_zh.md
-      2039bb9644202d740b0c9a1b18f6aca609a42cecdfcb47dbff5609459b3bf058  assets/data-engine.png
-      8da4c633f90ada29a521fd77808c16263e774e41fe3c7ec1959ac0e740e1143f  assets/omni-parameters.png
-      bfa91aa17f3b5ca793e0d81dfad6c1d30b4922d26d571fd728e6ce8582da401d  assets/real5-parameters.png
-      ff1e78c464591bf6f541b2f775b8e938a8cf754e302b8b2a6ba9107e3157ad3b  assets/takeaway-parsing-stages.png
-      014cdb237b4900b8baa096158059c6fac60e70eebd24dd2ca721e7230a29b54e  assets/takeaway-training-compute.png
-      477cab447278c778fb841a656181098a6d82365e7cbc7471bfb8da878da7a50d  assets/vqa-parameters.png
-      3571c5c3e107902192d2aaa74186661dc52e4504f07e69d85372beb2f4ee6709  assets/wild-parameters.png
-      ce1488a53a0357b104b6cb871650261f63fc1c8f3cedeefbffed32107038c01b  assets/xiaomi-logo.svg
-      273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80  chat_template.jinja
-      2eb95982069a24336fe66b3a0869ea5a711aba7566787d4a599654907ecc070c  config.json
-      dc2aad77ecafbaf79e288a635871d4512feeb61510c95cb42f6d6ea34bc156b0  example_pics/dense-equations.gif
-      2443d2013aba42d06e84b475ff1831a8f90f9f595351bb0cf260d224f18fdda5  example_pics/dense-equations.jpg
-      0ffe15e55ae20cc929d0a1e34a96125de2194bf17592156ffdd7e8e986678efc  example_pics/dense-equations.md
-      77400cfdcc04b7612cd1182b65b0bfe1c008d0b00853db73ab1427e7257698de  example_pics/handwrite-formula.gif
-      8233498668b683fbe298de9748722df477d53f64b606b26e7a6010d2fb238b75  example_pics/handwrite-formula.jpg
-      8c2000e42273622bb56bcb7c1336532f1415a71212e8549619d8c71bbb4a4b65  example_pics/handwrite-formula.md
-      cd5552707cfc463bb035ce45bcc916d31be2dbcc8b519beda5250e00ffc46ff5  example_pics/qianziwen.jpeg
-      a1ca8ab3425ab671cc044e5373fac77aa406fdc36555a0b783e2445938980e8b  example_pics/qianziwen.md
-      8fd7cc75f05395a41bbdaee4a6b09f9f3561bf5f05a6cac36d8b5c7eeecf9170  example_pics/receipt.jpg
-      921f1ed9cc27bb57777a1efa2d4f4d2fbd50b4cc19f1aeaa921aabf42b47e19d  example_pics/receipt.md
-      d4551e9f6127ac9e35cff7b4f7a72a90410e03e6c8676a36f0e2b7eaeb5d5348  model.safetensors
-      d89ef49ce9cd37fbf510158e13c1ef063d9286411c1ec9049932dbe0487143b1  processor_config.json
-      06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523  tokenizer.json
-      792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b  tokenizer_config.json
-  manifest-ovisocr3:
+      @WEIGHTS_MANIFEST(xiaomi-ocr-0)@
+  weights-ovisocr3:
     content: |
-      ce3c7d769924c8cbaa6a8e3aa21f884e51c803dce39cdc9bca911f9ae70ca861  .eval_results/mdpbench.yaml
-      13d60cbbe7c35994990710da33232cb1166ace3e1dff395c80678f4fff0bb3b9  .eval_results/real5_omnidocbench.yaml
-      09301c3294a613c46ed654a168816603dbbb2caae718abaaf41d1d5f8af89410  .gitattributes
-      bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a  LICENSE
-      43dd8104e1c78fe851f3b2954378dd8e3b6448bd2e8b02b0754611aca9a7e6b8  README.md
-      1a5beede5c098bfdcb091790c3d5ec36c0e2ce50827eb0ae9b92325d60db1afe  assets/crosspage_recursive.png
-      a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6  assets/mathjax.js
-      dc3715147ca9591d7b235f81847a8bbe70c3947e4d0b82f75d198cc747464ecd  assets/ovisocr3_performance_overview.png
-      273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80  chat_template.jinja
-      37674e15aefced4df9aa8123f6634b7201d72756685e2e1b591d8f7d8d3b69bc  config.json
-      3c5d4ded915fee1e27c4b662b37f11f231f0b5fb9b8a12e60a3586a53272e2ad  document_crosspage.py
-      c3ff3171724248f377efaf37197cce6f7bf1f4918a1ed3f31ef2ce53be91ecc1  generation_config.json
-      a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d  merges.txt
-      aa2311c6b22b07cf3afe9aac6e8bcb02a2b19dd8671b2a91d0b144071577e600  model.safetensors
-      27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516  preprocessor_config.json
-      bb933216bdad5a81a3eca59e770bdb7d4b936ab85f97a2af6de5dd0890371f38  prompts/chart_parsing.txt
-      b5f38187df651d83bb46b6756d1b9386d04120cb6b299cfd1e93f9e0dec564d1  prompts/crosspage_table.txt
-      89bcc73c7340ff9fd83673c1aee2354c2cc735c6eded0ce2aa4501f28b914361  prompts/document_layout.txt
-      dbf31d5899a86047ce0cd4d0d12cdc5616df1bea5d9a600b823098442c32997c  prompts/document_markdown.txt
-      1b6139ec72888e087c8af75f2e2dfb78b425e15ae1c1529940b96137613d1db1  prompts/document_structured.txt
-      944bb410dbe17aa1cbe65f6acb14585053473e8a988b120f98c95d97a7e844de  prompts/figure_captioning.txt
-      b07b4c70a7585ddc2b4db33a1fff19bcacb1faf57b6db8ae2ebdb1035eeeb5b4  prompts/formula_recognition.txt
-      b6136303c28ef0b486dc6c7e2c5aafa3cb7192a00ae5d3d4c4a71e546a828307  prompts/image_classification.txt
-      14d6098b2c7a5d31a328676fd5706d1385228e3e6d4fc2f27cd0f4c8bb3ec6ad  prompts/kie_fields.txt
-      76276d075a455aa795a58c128b6c1640d424accb1bd18d9d7b1ffd7edf760dad  prompts/kie_open.txt
-      e4cef2aec8d0e0b4a91b1c2af46a7af5048279e70fe5b152d039cf9454c245e5  prompts/kie_schema.txt
-      e037cf0013a757e19eae6d4d701f3b90848449fbebe44d1f8fa7d8ca4a5af9a7  prompts/plain_ocr.txt
-      33338234f4ce8ae14269302280f06a191c0526bc30eff9443c1e0acd5d8d3ac9  prompts/position_aware_vqa.txt
-      9e9304cbd800c997f612634811b43159bcb17bbec5bf93809c03cd716794662a  prompts/reference_grounding.txt
-      0b7d7f40b2dffc744e7e93007bea8f8bc5039da65b92c37465a11159a7c88dfc  prompts/region_ocr.txt
-      82d6fecdacebd20f864e43c4d5d024b4dba03801118a83b48c5943b1c8b38dd7  prompts/text_translation.txt
-      910753f062284aeb81a4b02e7233ba838dc34b427e245801713381cd3e60c2d9  prompts/visual_question_answering.txt
-      7fb246da0a3b37529562e71e2fc685ac43fcf0266d22a443855fac70cc768a77  prompts/word_spotting.txt
-      5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42  tokenizer.json
-      49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c  tokenizer_config.json
-      7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13  video_preprocessor_config.json
-      ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003  vocab.json
-  manifest-paddleocr-vl-16:
+      @WEIGHTS_MANIFEST(ovisocr3)@
+  weights-paddleocr-vl-1-6:
     content: |
-      99219214a2793f849b55dc875a356917b8fc6d178455467e5a98e71a00689cf5  .eval_results/real5_omnidocbench.yaml
-      34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930  .gitattributes
-      b8c4d7deccd236af023af1c88c4d4e8f0fc2f41914e0fb23a3ec9678fb5a8456  LICENSE
-      d6c5b77a660577f6e18021defccd835bdc93a8c6538f5a479d597f3e94288abf  README.md
-      f59f889088e0fe21c523e7cf121bb6dca3b0bb148cb7159fbb4572c74dfc5644  added_tokens.json
-      2f27812dab7f333e471884e0c803d807f11953d5453140dfb1aaba234f872bc8  chat_template.jinja
-      ce7f4565f8b1db78532ad5d1b9ebe55c2139d49bd4cb04778b580a08a598f171  config.json
-      753dd93654c3a9c8c85a3eaee1e3092dd12591b0f2dce0305e1abfb7a41ff160  configuration_paddleocr_vl.py
-      a6701d78ab3b4d972307cdec3b69d4c13f46e0d5140514f50ab7d84259324b94  generation_config.json
-      a4fa521b9cb16e207f94b7f2d16427771776dfc634420d319fc4916ee58049ec  image_processing_paddleocr_vl.py
-      1587aece2d6442366efce34161d5f7d5f67f09ebfbf043168e5fade892c2780e  inference.yml
-      85a479d506a11e724e7285d395c551be69f41dbc16b6342d3cacfb189aed71db  model.safetensors
-      4b2f0c894be95b48fa6dcf18745b8307efe1290725a258f65c6c8b503b69c060  modeling_paddleocr_vl.py
-      111872ab1e8bb7fd040ac5087bfced7ab8f011f02139b088cba294964c3b1d0e  preprocessor_config.json
-      e29cb1e5f275f2bd3ce051bd5c9983a33894e693b2823a0e13d4c07c8c4f9e13  processing_paddleocr_vl.py
-      1568858960a9760c54431dae693a6152e601ff55cdf6d2eab97a4a99958faea0  processor_config.json
-      d3a125c03103deb2acaf7730791bdbbf196f620e5a2213b664511ff9b4b25bab  special_tokens_map.json
-      c8a215a59183d0d0781adc33bacd3ce6162716f7fd568fb30234a74d69803a7d  tokenizer.json
-      34ef7db83df785924fb83d7b887b6e822a031c56e15cff40aaf9b982988180df  tokenizer.model
-      1f979337347cc0cb72a6282d8a23ed183539aa81a87a906f022aee2bab83c7c5  tokenizer_config.json
-  manifest-glm-ocr:
+      @WEIGHTS_MANIFEST(paddleocr-vl-1-6)@
+  weights-glm-ocr:
     content: |
-      6af5662f7f0d49f3a8fcfebdec58b145dff4d863a268bf09510b8b34ea2f743d  .eval_results/mdpbench.yaml
-      98be79ad75636313d534737ad2488ba5c41ec4a38dc00139384f6dc8dce02939  .eval_results/olmocrbench.yaml
-      11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361  .gitattributes
-      172334449c3df98650bc9a42781c254c64c9d466b440e2ca8ce31f99829212b2  README.md
-      062e7ee4cc8defa88a5938b5d456dc60366ffd80647f918946ee747bf09ddc7c  chat_template.jinja
-      ad537817b2becde827cbb23569a1dd83a352ee64cc34ce751a4ef000ecce4b5f  config.json
-      4e2a3412f65b2a21d315d928986c55723d3e60dfb92c3982a5b9fd56835b0aa5  generation_config.json
-      a16eb0de98d199293371c560f95f83130d2a2c9612449df16839f08ff9498815  model.safetensors
-      02cc50c36240882ae35e8cd4077a25a379664108185d728d261cb785aefeccff  preprocessor_config.json
-      a56fbd559186fefd6c22a3acc6a393a18a9fe52c264692a122a143d24042112b  processor_config.json
-      aa0fd058c73a5718bb191f6672dc16d122ee0147b20c123d1726514298f9968a  tokenizer.json
-      95abd49942be9cdc6e2653528aed7b4c1cb9e180828421d3488ab38da3057016  tokenizer_config.json
-  qwen4-35b-a3b-base-files-fp8-1m:
+      @WEIGHTS_MANIFEST(glm-ocr)@
+  weights-check:
     content: |
-      fa5804ff25fd78bb4346fabeb760e2696fa9f282b8ea13e266c87c4ad72ce605  .gitattributes
-      bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a  LICENSE
-      2470b1f6cfb53ba6315270c97cf290e8cd5458a491cc5cd5a47c64709428df75  README-tokenizer.md
-      7a4ed5c8ad13e436a5810869f8c093cbbc9df206b36ad4336f00bd07c1121b45  README.md
-      fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f  config.json
-      8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa  configuration.json
-      65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7  encoding_qwen4.py
-      fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc  generation_config.json
-      590b39795890b183ec2611a98426cb940769ab4ed0ec99d37c1483dc93250554  model-00001-of-00033.safetensors
-      1b259768572b67f4d552398fd02d9392c6b97541473bcac720cdfd80357d8a0d  model-00002-of-00033.safetensors
-      7232efe5ad1b509f5395b4161fb53de238432e35c72b0e97ff441ccac0840053  model-00003-of-00033.safetensors
-      4edb8b804706f1c2c079846688cdeb317cbd71517e5f66626a48f4e31899f3ca  model-00004-of-00033.safetensors
-      2f7cf2fbc45bb3a070e7a1fe06d351485a2ce24078a211986a6af3b68989aa1b  model-00005-of-00033.safetensors
-      65b02d642526b9c88498b226e6fe268ad28013e8885ed325847d1e49e758376d  model-00006-of-00033.safetensors
-      14c77631d60cf2bbcf18de77ed508943194b52a5653a3f1777d02fce7002f95f  model-00007-of-00033.safetensors
-      0c1f67f91b7427f3302d025fb83e82e06664c39dec09d894b2ac0014b78611a3  model-00008-of-00033.safetensors
-      f4e6292823969e6255073f9d4512ee1b9730ccf5514c1bbafc4beab2f39dbba6  model-00009-of-00033.safetensors
-      25bca5d4e2298594af8968bea60b4ca6031c2d7f97aafb47b41636114c349d8d  model-00010-of-00033.safetensors
-      dcf8a4a0de7b8ec037346419730efa457c6c9af816e0e1b7793c3e2f3612e3f8  model-00011-of-00033.safetensors
-      0fe1c383327a46b88fb6d5b575b625a9bf25de4186c2944186655846d6c4eef0  model-00012-of-00033.safetensors
-      1ccd75d58b0acbbcd293bf880ff22cd9410a2af8ae8cd0c3d7e506f57b085d8c  model-00013-of-00033.safetensors
-      7fedd361d91743099116970af1618aed011337eab391bc9ea4910cb3a485fee5  model-00014-of-00033.safetensors
-      1f701e139138ea97f8d78224f15a4238906cc8bdff7a636cf98e41159eabe6cb  model-00015-of-00033.safetensors
-      994f5895c63e83e04094fe0d1de00d1952c5d9fcf1ed6a0aa8e2456e54868027  model-00016-of-00033.safetensors
-      e18e5f4039ec4a64fa876679544cddde10a9391a229a42c3f49b73f7e825d5cf  model-00017-of-00033.safetensors
-      c8064280afc7f6f5db62a0b440fab295143bbb733206c70c0fdcc9ba03f34d25  model-00018-of-00033.safetensors
-      2638b74dec33c509cc40747582221690321afc7a137ad73e23e6b603033745da  model-00019-of-00033.safetensors
-      a7a852d73d7f667ec5dc8134e905aefc481bcaf37c59be99cc637cd76f5a1274  model-00020-of-00033.safetensors
-      b274bbd769a5336ae1d0349429d559f5d3856359be3bded0ae24b6801f055fb2  model-00021-of-00033.safetensors
-      4688193b50b7c161d9eec8c54517f7daa780efce5e55b6d91b2943bc430de7f4  model-00022-of-00033.safetensors
-      c0b41f8fdcea2908d02fb919d16251b13c7a8cb8e9ed0b474a5ec5dcf855f596  model-00023-of-00033.safetensors
-      0f751896eeb14d9a1d2b1d5e06d5bcff6286ac2dd9c42c6f19a53184c0d1b1ab  model-00024-of-00033.safetensors
-      1fcc83952a05816836530bce4eb7157a4205b88bb6f98a115b2b92c5ace8c9b9  model-00025-of-00033.safetensors
-      eea002917b42fc5943672758014f188b0367834ae89e05c25703580045292891  model-00026-of-00033.safetensors
-      99c8abd88da7007b948b3f247c7376b1fb57caf6cb2c6a47ccb68589f5820180  model-00027-of-00033.safetensors
-      90df3470c7652c5e9afd5a9b31df9dc249fd0d5e08314d50fde5f8bda69f81f5  model-00028-of-00033.safetensors
-      fb4b395a1b844972323c5d23963643b5a014373f0ed5ebe0f958e6bfdd0900f5  model-00029-of-00033.safetensors
-      056888b2ef57e7e69a7ca0af343189f766272c7984835fb486ba40edae4ffe92  model-00030-of-00033.safetensors
-      6385e3652e9c88b27815a6691cbae6fec1050d811df4241acfd972b3f8a62b13  model-00031-of-00033.safetensors
-      7ad456cde15e2595153a58985c5fc7adc7173f0d848b1b80d83d8cb65d4c82b7  model-00032-of-00033.safetensors
-      bce1b59b7063c104c42f02f646120f041233cf26f05ecaf59ad9e7207a96cc4c  model-00033-of-00033.safetensors
-      2b2c439ee21216b63d9fb49fe214c37f527077f4b40454a34c6e87ced12c0d28  model.safetensors.index.json
-      87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b  preprocessor_config.json
-      8dc71255f89c3011b1b5ff58fc273b924c758a7cc08b80655a319d41b582bef8  processing_qwen4.py
-      7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af  processor_config.json
-      c2d6667ed07497bda43030ad7e5b971d5248dd36a1e95f85fa2d80c8f42c3e05  qwen4_detector.py
-      8dde380a6405e935f5de16a99eb61c824f3f814dd1ed298784c72babb7a03cdd  tiktoken.model
-      ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18  tokenization_qwen4.py
-      33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0  tokenizer-compat/chat_template.jinja
-      c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd  tokenizer-compat/merges.txt
-      acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e  tokenizer-compat/tokenizer.json
-      316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9  tokenizer-compat/tokenizer_config.json
-      af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42  tokenizer-compat/vocab.json
-      905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15  tokenizer_config.json
-      c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a  video_preprocessor_config.json
-  qwen4-35b-a3b-adapter-files:
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
     content: |
-      b718109ad43856802c8c5768fb02f45d3da4c204e9df915af6430082533bbff6  adapter_model.safetensors
-      c7aaf73f0674748983e1dc0ef9497a3fd6888b2f9b1066e6c2d7b5657d1b7e59  adapter_config.json
+      @WEIGHTS_SCRIPT(prepare)@
   haproxy-config-qwen4-35b-a3b:
     content: |
       global
