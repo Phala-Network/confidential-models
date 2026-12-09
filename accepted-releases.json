@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 15,
+  "sequence": 16,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -69,6 +69,25 @@
               "kms": "fast-eth",
               "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
               "compose_hash": "7e1bbd1d88b07c688458ae9199644adf6ef8e81c77ee1819c2400de7a63ac579"
+            }
+          ]
+        }
+      ]
+    },
+    "qwen4-35b-a3b": {
+      "models": [
+        "phala/qwen4-35b-a3b-uncensored",
+        "qwen/qwen4-35b-a3b"
+      ],
+      "enforce": false,
+      "releases": [
+        {
+          "release": "qwen4-35b-a3b/2026-12-09",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "cc014af482a18ddb61f68f96fc1b70875d4f2aa4",
+              "compose_hash": "24e7fb2b02b4dd2eda04e9ae085a56f2bfc2a4e57603b36c1c8aaa7f2a143aaa"
             }
           ]
         }
