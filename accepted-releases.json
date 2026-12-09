@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 14,
+  "sequence": 15,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -9,12 +9,12 @@
       "enforce": false,
       "releases": [
         {
-          "release": "all-minilm-l6-v2/2026-12-07-2",
+          "release": "all-minilm-l6-v2/2026-12-09",
           "apps": [
             {
               "kms": "fast-eth",
-              "app_id": "e468155eff99d9ca8bb585b1a250d308fa7df230",
-              "compose_hash": "412d9f51c01513f8a0367592f012d03efa9911bc88ada1f9152c15e2f8461611"
+              "app_id": "5a0a757a3cb10f152d837df6e3e559e7ccb7ce67",
+              "compose_hash": "447f9a848562c2fde999c19bd0869e16039520225674f93cedbcddd004b4fe50"
             }
           ]
         }
