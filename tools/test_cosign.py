@@ -121,10 +121,10 @@ class Judge(unittest.TestCase):
         self.assertTrue(any("still holds" in p for p in found))
 
     def test_find_app_reads_the_workloads(self):
-        self.assertEqual(cosign.find_app("fast-eth", "0xE468155EFF99D9CA8BB585B1A250D308FA7DF230"),
-                         ("all-minilm-l6-v2", "e468155eff99d9ca8bb585b1a250d308fa7df230"))
-        self.assertEqual(cosign.find_app("eth", "0xe468155eff99d9ca8bb585b1a250d308fa7df230"),
-                         (None, "e468155eff99d9ca8bb585b1a250d308fa7df230"))
+        self.assertEqual(cosign.find_app("fast-eth", "0x5A0A757A3CB10F152D837DF6E3E559E7CCB7CE67"),
+                         ("all-minilm-l6-v2", "5a0a757a3cb10f152d837df6e3e559e7ccb7ce67"))
+        self.assertEqual(cosign.find_app("eth", "0x5a0a757a3cb10f152d837df6e3e559e7ccb7ce67"),
+                         (None, "5a0a757a3cb10f152d837df6e3e559e7ccb7ce67"))
 
     def test_a_remove_needs_the_hash_out_of_the_list_and_still_allowed(self):
         remove = cosign.encode("remove", HASH, 0)
