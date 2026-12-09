@@ -1,0 +1,77 @@
+{
+  "schema": "workload/v1",
+  "workload": "glm-5-3",
+  "models": [
+    "z-ai/glm-5.3",
+    "phala/glm-5.3-uncensored"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "weights": {
+    "base": {
+      "repository": "nvidia/GLM-5.3-NVFP4",
+      "revision": "e3b8f9f2fad29727dfa95e766c5cac18ea1414bf",
+      "manifest": "weights/base.sha256"
+    },
+    "unc": {
+      "repository": "PhalaCloud/GLM-5.3-NVFP4-Uncensored-LoRA",
+      "revision": "3b7a044bf47f4dc3f0d6488a959580a5830a28ec",
+      "manifest": "weights/unc.sha256"
+    }
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "TOKEN",
+      "CLOUDFLARE_API_TOKEN",
+      "CERTBOT_EMAIL",
+      "LOKI_WRITE_PASSWORD"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "kms": "phala",
+      "domains": [
+        "glm-5-3-bridge.usw15.phala.com"
+      ],
+      "gateway_domain": "dstack-pha1-usw1.phala.network",
+      "loki": {
+        "source_id": "c326c404c65ec52c8eb83761df5ba795",
+        "cvm_name": "glm-5-3-bridge-usw15"
+      },
+      "app_id": "8532fc2a10b822486e0f31786088c4bd127b5f1c"
+    }
+  ]
+}
