@@ -170,6 +170,9 @@ Prepare checks the snapshot's file list, links and revision ref. It reuses exist
 SHA-256 before publishing it. With a complete cache, only the engine entrypoint reads all the files for SHA-256
 verification. This happens on every engine start, before it loads any weights.
 
+On an existing DeepSeek disk, prepare also imports links to Dstack's shared blob store into the model's own cache.
+It uses hard links to the existing files, then the engine checks them with the same SHA-256 manifests.
+
 If a cached file has the right path but the wrong content, the entrypoint reports a checksum failure and stops.
 Rerunning prepare on the same disk keeps that file. To recover without guest access, provision a replacement CVM
 with a fresh persistent disk on an authorized device using the app's accepted release. It downloads the complete
