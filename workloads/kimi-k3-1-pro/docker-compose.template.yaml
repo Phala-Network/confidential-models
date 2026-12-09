@@ -1,0 +1,454 @@
+# Kimi K3.1 Pro on a single confidential CVM with eight B300 GPUs.
+# The engine loads only the two verified snapshots on the encrypted guest disk.
+x-domain: &domain "@DOMAIN@"
+x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r7@sha256:0b1f360b10b177309c40abdd6fd611ef3d2fedfac827073dcc2f46dc92320925
+x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
+x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
+x-haproxy-image: &haproxy-image haproxy:3.4.9-alpine@sha256:20cfe19cceb8d042d967bdfa7f77f51909beb319da5056d8594572620f0a2ceb
+x-alloy-image: &alloy-image grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+x-collector-image: &collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
+
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
+services:
+  prepare-weights-base:
+    image: *weights-image
+    restart: "no"
+    labels:
+      config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, base, "@WEIGHTS_REPOSITORY(base)@", "@WEIGHTS_REVISION(base)@", /etc/weights/base.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-base
+        target: /etc/weights/base.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
+  prepare-weights-draft:
+    image: *weights-image
+    restart: "no"
+    labels:
+      config-sha256-weights-draft: "@CONFIG_SHA256(weights-draft)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, draft, "@WEIGHTS_REPOSITORY(draft)@", "@WEIGHTS_REVISION(draft)@", /etc/weights/draft.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-draft
+        target: /etc/weights/draft.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
+  sglang:
+    image: *sglang-image
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 10m
+    runtime: nvidia
+    shm_size: 64gb
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    depends_on:
+      prepare-weights-base:
+        condition: service_completed_successfully
+      prepare-weights-draft:
+        condition: service_completed_successfully
+    labels:
+      config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
+      config-sha256-weights-draft: "@CONFIG_SHA256(weights-draft)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    entrypoint:
+      - sh
+      - -ec
+      - sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/draft.sha256 @WEIGHTS(draft)@ && exec sglang serve "$$@"
+      - kimi-k3-1-pro
+    command:
+      - --model-path
+      - "@WEIGHTS(base)@"
+      - --trust-remote-code
+      - --served-model-name
+      - moonshotai/kimi-k3.1-pro
+      - --host
+      - 0.0.0.0
+      - --port
+      - "30000"
+      - --tp-size
+      - "8"
+      - --dcp-size
+      - "1"
+      - --context-length
+      - "1048576"
+      - --max-running-requests
+      - "16"
+      - --schedule-policy
+      - hrrn
+      - --enable-priority-scheduling
+      - --disable-priority-preemption
+      - --default-priority-value
+      - "1"
+      - --mem-fraction-static
+      - "0.90"
+      - --kv-cache-dtype
+      - fp8_e4m3
+      - --page-size
+      - "64"
+      - --mamba-full-memory-ratio
+      - "0.20"
+      - --mamba-ssm-dtype
+      - float32
+      - --mamba-radix-cache-strategy
+      - extra_buffer
+      - --chunked-prefill-size
+      - "8192"
+      - --max-prefill-tokens
+      - "8192"
+      - --cuda-graph-max-bs-decode
+      - "16"
+      - --cuda-graph-max-bs-prefill
+      - "8192"
+      - --cuda-graph-backend-prefill
+      - breakable
+      - --speculative-algorithm
+      - DFLASH
+      - --speculative-draft-model-path
+      - "@WEIGHTS(draft)@"
+      - --speculative-dflash-block-size
+      - "4"
+      - --speculative-draft-kv-cache-dtype
+      - fp8_e4m3
+      - --speculative-draft-attention-backend
+      - cutedsl_mla
+      - --enable-linear-replayssm-spec
+      - --linear-replayssm-cache-len
+      - "16"
+      - --linear-attn-decode-backend
+      - triton
+      - --linear-attn-verify-backend
+      - nv_cutedsl
+      - --enable-multimodal
+      - --image-processor-backend
+      - pil
+      - --reasoning-parser
+      - kimi_k3
+      - --tool-call-parser
+      - kimi_k3
+      - --load-format
+      - safetensors
+      - --model-loader-extra-config
+      - '{"enable_multithread_load":true}'
+      - --enable-metrics
+      - --enable-cache-report
+      - --uvicorn-access-log-exclude-prefixes
+      - /metrics
+      - /health
+      - /ready
+      - --dist-timeout
+      - "1800"
+      - --watchdog-timeout
+      - "3600"
+    environment:
+      HF_HUB_CACHE: /hub
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_MODULES_CACHE: /jit/huggingface/modules
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      PYTHONUNBUFFERED: "1"
+      OMP_NUM_THREADS: "4"
+      SGLANG_NUMA_BIND_V2: "0"
+      SGLANG_AUTO_NUMA_BIND: "0"
+      SGLANG_K3_AR_FUSION: "0"
+      SGLANG_RAGGED_VERIFY_MODE: static
+      SGLANG_DISABLE_KDA_PREFILL_GRAPH_EXTEND: "1"
+      FLASHINFER_WORKSPACE_BASE: /jit/flashinfer
+      SGLANG_CACHE_DIR: /jit/sglang
+      SGLANG_JIT_CACHE_DIR: /jit/sglang-jit
+      CUDA_CACHE_PATH: /jit/cuda
+      TORCHINDUCTOR_CACHE_DIR: /jit/torchinductor
+      TORCH_EXTENSIONS_DIR: /jit/torch-extensions
+      TRITON_CACHE_DIR: /jit/triton
+      XDG_CACHE_HOME: /jit/xdg
+    networks: [serving-private, image-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+      - jit:/jit
+    configs:
+      - source: weights-base
+        target: /etc/weights/base.sha256
+      - source: weights-draft
+        target: /etc/weights/draft.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --max-time, "10", http://127.0.0.1:30000/ready]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 120m
+    logging: *logging
+
+  phala-inference-guard:
+    image: *pig-image
+    restart: always
+    stop_grace_period: 2m
+    depends_on:
+      sglang:
+        condition: service_started
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+      UPSTREAM: http://sglang:30000
+      PROXY_TIMEOUT_SECONDS: "7200"
+      TLS_CERT_PATH: *cert-path
+    runtime: nvidia
+    privileged: true
+    networks: [serving-private]
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - evidences:/evidences:ro
+    logging: *logging
+
+  haproxy:
+    image: *haproxy-image
+    restart: always
+    stop_grace_period: 30s
+    depends_on:
+      phala-inference-guard:
+        condition: service_started
+    environment:
+      TOKEN: ${TOKEN:?Node-specific TOKEN is required}
+    labels:
+      config-sha256-haproxy-config: "@CONFIG_SHA256(haproxy-config)@"
+    configs:
+      - source: haproxy-config
+        target: /usr/local/etc/haproxy/haproxy.cfg
+    networks: [public-ingress, serving-private]
+    healthcheck:
+      test: [CMD, haproxy, -c, -f, /usr/local/etc/haproxy/haproxy.cfg]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+    logging: *logging
+
+  dstack-ingress:
+    image: *ingress-image
+    restart: unless-stopped
+    depends_on: [haproxy]
+    environment:
+      EVIDENCE_SERVER: "false"
+      DNS_PROVIDER: cloudflare
+      DOMAIN: *domain
+      TARGET_ENDPOINT: http://haproxy:80
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      GATEWAY_DOMAIN: gateway.@GATEWAY_DOMAIN@
+      SET_CAA: "false"
+      CLIENT_MAX_BODY_SIZE: 100m
+      PROXY_READ_TIMEOUT: 1800s
+      PROXY_SEND_TIMEOUT: 1800s
+      PROXY_CONNECT_TIMEOUT: 60s
+    ports: ["443:443"]
+    networks: [public-ingress]
+    volumes:
+      - /var/run/tappd.sock:/var/run/tappd.sock
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - cert-data:/etc/letsencrypt
+      - evidences:/evidences
+    logging: *logging
+
+  alloy-cvm-runtime:
+    image: *alloy-image
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command: [run, --storage.path=/var/lib/phala-alloy, --server.http.listen-addr=127.0.0.1:12345, --disable-reporting, /etc/alloy/config.alloy]
+    environment:
+      LOKI_WRITE_PASSWORD: ${LOKI_WRITE_PASSWORD:?LOKI_WRITE_PASSWORD is required}
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    cpus: "0.5"
+    pids_limit: 96
+    networks: [monitoring-egress]
+    volumes:
+      - alloy-state:/var/lib/phala-alloy
+    labels:
+      config-sha256-alloy-config: "@CONFIG_SHA256(alloy-config)@"
+    configs:
+      - source: alloy-config
+        target: /etc/alloy/config.alloy
+    logging: *logging
+
+  cvm-log-collector:
+    image: *collector-image
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on: [alloy-cvm-runtime]
+    environment:
+      CVM_UUID: ""
+      CVM_REGION: usw15
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SYSLOG]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: "0.75"
+    pids_limit: 48
+    network_mode: service:alloy-cvm-runtime
+    devices:
+      - /dev/kmsg:/dev/kmsg:r
+    tmpfs:
+      - /run/collector:rw,noexec,nosuid,size=80m,mode=0700
+    volumes:
+      - collector-state:/var/lib/cvm-log-collector
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      network.phala.loki-config-sha256: "@CONFIG_SHA256(alloy-config)@"
+    logging: *logging
+
+volumes:
+  jit: {}
+  cert-data: {}
+  evidences: {}
+  alloy-state: {}
+  collector-state: {}
+
+networks:
+  weights-egress: {}
+  serving-private:
+    internal: true
+  image-egress: {}
+  public-ingress: {}
+  monitoring-egress: {}
+
+configs:
+  weights-base:
+    content: |
+      @WEIGHTS_MANIFEST(base)@
+  weights-draft:
+    content: |
+      @WEIGHTS_MANIFEST(draft)@
+  weights-check:
+    content: |
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
+    content: |
+      @WEIGHTS_SCRIPT(prepare)@
+  haproxy-config:
+    content: |
+      global
+          log stdout local0
+          maxconn 4096
+          set-var-fmt proc.node_bearer "Bearer %[env(TOKEN)]"
+
+      defaults
+          log global
+          mode http
+          option dontlognull
+          option http-keep-alive
+          option http-no-delay
+          timeout queue 600s
+          timeout connect 60s
+          timeout client 1800s
+          timeout server 1800s
+          timeout http-request 600s
+          timeout http-keep-alive 60s
+
+      resolvers docker
+          nameserver dns 127.0.0.11:53
+          resolve_retries 3
+          timeout resolve 1s
+          timeout retry 1s
+          hold valid 10s
+
+      frontend http_frontend
+          bind *:80
+          acl is_health path /health
+          acl is_get method GET
+          acl is_authorized req.hdr(Authorization),secure_memcmp(proc.node_bearer) -m bool
+          http-request deny deny_status 401 unless { req.hdr_cnt(Authorization) eq 1 } is_authorized || is_health is_get
+          http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -m str -i premium }
+          http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -m str -i basic }
+          http-request set-path /v1/metrics if { path /metrics }
+          use_backend sglang_management if { path /server_info /v1/loads }
+          default_backend pig
+
+      backend pig
+          option httpchk GET /healthz
+          http-reuse safe
+          http-response set-header X-Accel-Buffering no
+          server pig phala-inference-guard:8000 check maxconn 512 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      backend sglang_management
+          option httpchk GET /health
+          http-reuse safe
+          server sglang sglang:30000 check maxconn 32 resolvers docker resolve-prefer ipv4 init-addr libc,none
+  alloy-config:
+    content: |
+      logging {
+        level = "info"
+        format = "logfmt"
+      }
+      loki.source.api "complete_cvm" {
+        http {
+          listen_address = "127.0.0.1"
+          listen_port = 15140
+        }
+        grpc {
+          listen_address = "127.0.0.1"
+          listen_port = 15141
+        }
+        use_incoming_timestamp = true
+        max_send_message_size = "1MiB"
+        forward_to = [loki.relabel.component.receiver]
+      }
+      loki.relabel "component" {
+        forward_to = [loki.write.cpu04.receiver]
+        rule {
+          source_labels = ["service"]
+          target_label = "component"
+        }
+      }
+      loki.write "cpu04" {
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
+        endpoint {
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
+          basic_auth {
+            username = "@LOKI_SOURCE_ID@"
+            password = sys.env("LOKI_WRITE_PASSWORD")
+          }
+          follow_redirects = false
+          remote_timeout = "10s"
+          batch_size = "256KiB"
+          batch_wait = "200ms"
+          min_backoff_period = "1s"
+          max_backoff_period = "30s"
+          max_backoff_retries = 0
+          retry_on_http_429 = true
+        }
+      }

@@ -4,6 +4,7 @@
     "ath-maas/ovisocr3": ["qwen4-35b-a3b-cohost"],
     "deepseek/deepseek-v4.1-flash-1017": ["deepseek-v4-1-flash-1017"],
     "jaredpalmer/kev-4b": ["qwen4-35b-a3b-cohost"],
+    "moonshotai/kimi-k3.1-pro": ["kimi-k3-1-pro"],
     "paddlepaddle/paddleocr-vl-1.6": ["qwen4-35b-a3b-cohost"],
     "phala/deepseek-v4.1-flash-1017-uncensored": ["deepseek-v4-1-flash-1017"],
     "phala/glm-5.3-uncensored": ["glm-5-3"],

@@ -39,6 +39,13 @@
         "compose_hash": "88d37d19588a14923b235f06d3faccf129689d18dceed21f192c0fe060fc5acb"
       }
     ],
+    "kimi-k3-1-pro": [
+      {
+        "kms": "fast-eth",
+        "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
+        "compose_hash": "6e3bae4575de1331682cfda6876f88833459d62f230c44166137b346749ebc98"
+      }
+    ],
     "qwen4-35b-a3b-cohost": [
       {
         "kms": "fast-eth",
