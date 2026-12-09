@@ -40,7 +40,7 @@
   },
   "apps": [
     {
-      "app_id": "e468155eff99d9ca8bb585b1a250d308fa7df230",
+      "app_id": "5a0a757a3cb10f152d837df6e3e559e7ccb7ce67",
       "kms": "fast-eth",
       "gateway_domain": "dstack-fast-use1.phala.network",
       "domains": [
