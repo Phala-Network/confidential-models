@@ -1,0 +1,683 @@
+# Gemma 4 26B A4B uncensored, Gemma 4 31B IT (NVFP4) and Qwen3 Embedding 8B on one B300.
+# dstack-ingress terminates TLS for three domains; each domain keeps its own HAProxy frontend and TLS evidence.
+# HAProxy allows anonymous GET /health and requires the node bearer on every other request.
+# SGLang v1.0.0 maintenance image with the Gemma 4 streaming call index fix.
+
+x-domain-gemma-26b: &domain-gemma "@DOMAIN(gemma-4-26b-a4b-uncensored)@"
+x-cert-path-gemma-26b: &cert-gemma /evidences/cert-@DOMAIN(gemma-4-26b-a4b-uncensored)@.pem
+x-cert-path-embedding: &cert-embedding /evidences/cert-@DOMAIN(qwen3-embedding-8b)@.pem
+x-cert-path-gemma-31b: &cert-31b /evidences/cert-@DOMAIN(gemma-4-31b-it)@.pem
+
+x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
+x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
+x-tail-image: &tail-image ghcr.io/phala-network/pig-tail:v0.1.7@sha256:0b45729bc58ed533cdea5a940d93d8cdead9fa65f791eb0eff9a0dad955ef372
+x-haproxy-image: &haproxy-image haproxy:3.4.8-alpine@sha256:8aa6458a9d22a8364a2d2ee9ce93de0cc4a2789e3cf63f0b44adc972863724d7
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-gemma4-r1@sha256:5ae7e0ba834b246f07ae80980398da8816ab9549fe47b059b3448424c2a6202b
+
+x-alloy-image: &alloy-image grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
+x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
+
+x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+
+x-logging: &logging
+  driver: journald
+  options:
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: 'false'
+    cache-max-size: 10m
+    cache-max-file: '3'
+    cache-compress: 'true'
+
+services:
+  alloy-cvm-runtime:
+    image: *alloy-image
+    container_name: alloy-cvm-runtime
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+    - run
+    - --storage.path=/var/lib/phala-alloy
+    - --server.http.listen-addr=127.0.0.1:12345
+    - --disable-reporting
+    - /etc/alloy/config.alloy
+    environment:
+      LOKI_WRITE_PASSWORD: ${LOKI_WRITE_PASSWORD:?required}
+    user: 0:0
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 384m
+    cpus: '0.5'
+    pids_limit: 96
+    networks:
+    - monitoring-egress
+    volumes:
+    - alloy-cvm-runtime-state:/var/lib/phala-alloy
+    configs:
+    - source: alloy-config-cvm-runtime
+      target: /etc/alloy/config.alloy
+    labels:
+      config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
+    logging: *logging
+
+  cvm-log-collector:
+    image: *cvm-log-collector-image
+    container_name: cvm-log-collector
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+    - alloy-cvm-runtime
+    environment:
+      CVM_UUID: ''
+      CVM_REGION: usw10
+    user: 0:0
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - SYSLOG
+    security_opt:
+    - no-new-privileges:true
+    mem_limit: 512m
+    cpus: '0.75'
+    pids_limit: 48
+    network_mode: service:alloy-cvm-runtime
+    devices:
+    - /dev/kmsg:/dev/kmsg:r
+    tmpfs:
+    - /run/collector:rw,noexec,nosuid,size=80m,mode=0700
+    volumes:
+    - cvm-log-collector-state:/var/lib/cvm-log-collector
+    - /run/log/journal:/run/log/journal:ro
+    - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      network.phala.loki-config-sha256: '@CONFIG_SHA256(alloy-config-cvm-runtime)@'
+    logging: *logging
+
+  prepare-weights-gemma26b:
+    image: *weights-image
+    container_name: prepare-weights-gemma26b
+    restart: "no"
+    labels:
+      config-sha256-weights-gemma26b: "@CONFIG_SHA256(weights-gemma26b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, gemma26b, "@WEIGHTS_REPOSITORY(gemma26b)@", "@WEIGHTS_REVISION(gemma26b)@",
+                 /etc/weights/gemma26b.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-gemma26b
+        target: /etc/weights/gemma26b.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
+  prepare-weights-embedding:
+    image: *weights-image
+    container_name: prepare-weights-embedding
+    restart: "no"
+    labels:
+      config-sha256-weights-embedding: "@CONFIG_SHA256(weights-embedding)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, embedding, "@WEIGHTS_REPOSITORY(embedding)@", "@WEIGHTS_REVISION(embedding)@",
+                 /etc/weights/embedding.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-embedding
+        target: /etc/weights/embedding.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
+  prepare-weights-gemma31b:
+    image: *weights-image
+    container_name: prepare-weights-gemma31b
+    restart: "no"
+    labels:
+      config-sha256-weights-gemma31b: "@CONFIG_SHA256(weights-gemma31b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+      config-sha256-weights-prepare: "@CONFIG_SHA256(weights-prepare)@"
+    entrypoint: [sh, /etc/weights/prepare.sh, gemma31b, "@WEIGHTS_REPOSITORY(gemma31b)@", "@WEIGHTS_REVISION(gemma31b)@",
+                 /etc/weights/gemma31b.sha256]
+    networks: [weights-egress]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub
+    configs:
+      - source: weights-gemma31b
+        target: /etc/weights/gemma31b.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+      - source: weights-prepare
+        target: /etc/weights/prepare.sh
+    logging: *logging
+
+  sglang-gemma-4-26b-a4b-uncensored:
+    image: *sglang-image
+    container_name: sglang-gemma-4-26b-a4b-uncensored
+    restart: always
+    stop_grace_period: 2m
+    depends_on:
+      prepare-weights-gemma26b: {condition: service_completed_successfully}
+    # Verify the exact cached file set and SHA-256 on every engine start.
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/gemma26b.sha256 @WEIGHTS(gemma26b)@ && exec sglang serve "$$@"', sglang-gemma-4-26b-a4b-uncensored]
+    command: [
+      --model-path, "@WEIGHTS(gemma26b)@",
+      --served-model-name, phala/gemma-4-26b-a4b-uncensored,
+      --host, 0.0.0.0,
+      --port, "30000",
+      --context-length, "262144",
+      --kv-cache-dtype, fp8_e4m3,
+      --mem-fraction-static, "0.90",
+      --max-total-tokens, "3145728",
+      --max-running-requests, "25",
+      --chunked-prefill-size, "8192",
+      --max-prefill-tokens, "16384",
+      --page-size, "64",
+      --swa-full-tokens-ratio, "0.125",
+      --prefill-attention-backend, trtllm_mha,
+      --decode-attention-backend, trtllm_mha,
+      --cuda-graph-max-bs-decode, "24",
+      --cuda-graph-backend-prefill, disabled,
+      --reasoning-parser, gemma4,
+      --tool-call-parser, gemma4,
+      --grammar-backend, llguidance,
+      --constrained-json-disable-any-whitespace,
+      --preferred-sampling-params, '{"repetition_penalty":1.05}',
+      --schedule-policy, hrrn,
+      --enable-metrics,
+      --enable-cache-report,
+      --uvicorn-access-log-exclude-prefixes, /metrics, /health, /ready,
+      ]
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      SGLANG_CACHE_DIR: /runtime-cache/sglang
+      TRITON_CACHE_DIR: /runtime-cache/triton
+      TORCHINDUCTOR_CACHE_DIR: /runtime-cache/torchinductor
+    init: true
+    runtime: nvidia
+    ipc: host
+    shm_size: 32gb
+    networks: [serving-private]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+      - jit-cache-gemma-4-26b-a4b-uncensored:/runtime-cache
+    labels:
+      config-sha256-weights-gemma26b: "@CONFIG_SHA256(weights-gemma26b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    configs:
+      - source: weights-gemma26b
+        target: /etc/weights/gemma26b.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, --max-time, "5", --output, /dev/null, http://127.0.0.1:30000/health]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30m
+    logging: *logging
+
+  sglang-qwen3-embedding-8b:
+    image: *sglang-image
+    container_name: sglang-qwen3-embedding-8b
+    restart: always
+    stop_grace_period: 2m
+    depends_on:
+      prepare-weights-embedding: {condition: service_completed_successfully}
+      sglang-gemma-4-26b-a4b-uncensored: {condition: service_healthy}
+    # Verify the exact cached file set and SHA-256 on every engine start.
+    entrypoint: [sh, -ec, 'sh /etc/weights/check.sh /etc/weights/embedding.sha256 @WEIGHTS(embedding)@ && exec sglang serve "$$@"', sglang-qwen3-embedding-8b]
+    command: [
+      --model-path, "@WEIGHTS(embedding)@",
+      --served-model-name, qwen/qwen3-embedding-8b,
+      --is-embedding,
+      --json-model-override-args, '{"is_matryoshka":true}',
+      --host, 0.0.0.0,
+      --port, "30000",
+      --dtype, bfloat16,
+      --context-length, "40960",
+      --kv-cache-dtype, fp8_e4m3,
+      --mem-fraction-static, "0.90",
+      --max-total-tokens, "81920",
+      --max-running-requests, "16",
+      --max-queued-requests, "32",
+      --chunked-prefill-size, "8192",
+      --max-prefill-tokens, "16384",
+      --page-size, "64",
+      --attention-backend, flashinfer,
+      --disable-radix-cache,
+      --cuda-graph-backend-prefill, disabled,
+      --cuda-graph-backend-decode, disabled,
+      --schedule-policy, hrrn,
+      --enable-metrics,
+      --enable-cache-report,
+      --uvicorn-access-log-exclude-prefixes, /metrics, /health, /ready,
+      ]
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      SGLANG_CACHE_DIR: /runtime-cache/sglang
+      TRITON_CACHE_DIR: /runtime-cache/triton
+    init: true
+    runtime: nvidia
+    ipc: host
+    shm_size: 16gb
+    networks: [serving-private]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+      - jit-cache-qwen3-embedding-8b:/runtime-cache
+    labels:
+      config-sha256-weights-embedding: "@CONFIG_SHA256(weights-embedding)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    configs:
+      - source: weights-embedding
+        target: /etc/weights/embedding.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, --max-time, "5", --output, /dev/null, http://127.0.0.1:30000/health]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30m
+    logging: *logging
+
+  sglang-gemma-4-31b-it:
+    image: *sglang-image
+    container_name: sglang-gemma-4-31b-it
+    restart: always
+    stop_grace_period: 2m
+    depends_on:
+      prepare-weights-gemma31b: {condition: service_completed_successfully}
+      sglang-gemma-4-26b-a4b-uncensored: {condition: service_healthy}
+      sglang-qwen3-embedding-8b: {condition: service_healthy}
+    # Keep the NVFP4 snapshot flat and verify its exact cached file set and SHA-256 on every engine start.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        nested=$$(find @WEIGHTS(gemma31b)@ -mindepth 1 -maxdepth 1 -type d -print -quit)
+        if [ -n "$$nested" ]; then
+          echo "unexpected directory in the NVFP4 snapshot: $$nested" >&2
+          exit 1
+        fi
+        sh /etc/weights/check.sh /etc/weights/gemma31b.sha256 @WEIGHTS(gemma31b)@ && exec sglang serve "$$@"
+      - sglang-gemma-4-31b-it
+    command: [
+      --model-path, "@WEIGHTS(gemma31b)@",
+      --served-model-name, google/gemma-4-31b-it,
+      --host, 0.0.0.0,
+      --port, "30000",
+      --quantization, modelopt_fp4,
+      --context-length, "262144",
+      --kv-cache-dtype, fp8_e4m3,
+      --mem-fraction-static, "0.80",
+      --max-total-tokens, "1048576",
+      --max-running-requests, "16",
+      --chunked-prefill-size, "8192",
+      --max-prefill-tokens, "16384",
+      --page-size, "64",
+      --swa-full-tokens-ratio, "0.125",
+      --prefill-attention-backend, trtllm_mha,
+      --decode-attention-backend, trtllm_mha,
+      --cuda-graph-max-bs-decode, "16",
+      --cuda-graph-backend-prefill, disabled,
+      --reasoning-parser, gemma4,
+      --tool-call-parser, gemma4,
+      --grammar-backend, llguidance,
+      --constrained-json-disable-any-whitespace,
+      --schedule-policy, hrrn,
+      --enable-metrics,
+      --enable-cache-report,
+      --uvicorn-access-log-exclude-prefixes, /metrics, /health, /ready,
+      ]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    init: true
+    runtime: nvidia
+    ipc: host
+    shm_size: 32gb
+    networks: [serving-private]
+    volumes:
+      - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
+    labels:
+      config-sha256-weights-gemma31b: "@CONFIG_SHA256(weights-gemma31b)@"
+      config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
+    configs:
+      - source: weights-gemma31b
+        target: /etc/weights/gemma31b.sha256
+      - source: weights-check
+        target: /etc/weights/check.sh
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --show-error, --max-time, "5", --output, /dev/null, http://127.0.0.1:30000/health]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30m
+    logging: *logging
+
+  dstack-ingress:
+    image: *ingress-image
+    container_name: dstack-ingress
+    networks: [public-ingress]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      haproxy: {condition: service_started}
+    environment:
+      EVIDENCE_SERVER: "false"
+      DOMAIN: *domain-gemma
+      DOMAINS: "@DOMAIN(qwen3-embedding-8b)@,@DOMAIN(gemma-4-31b-it)@"
+      ROUTING_MAP: |
+        @DOMAIN(gemma-4-26b-a4b-uncensored)@=haproxy:80
+        @DOMAIN(qwen3-embedding-8b)@=haproxy:81
+        @DOMAIN(gemma-4-31b-it)@=haproxy:82
+      DNS_PROVIDER: cloudflare
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?CERTBOT_EMAIL is required}
+      GATEWAY_DOMAIN: gateway.@GATEWAY_DOMAIN@
+      SET_CAA: "false"
+      TIMEOUT_CONNECT: 600s
+      TIMEOUT_CLIENT: 7200s
+      TIMEOUT_SERVER: 7200s
+    ports: ["443:443"]
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - cert-data:/etc/letsencrypt
+      - evidences:/evidences
+    logging: *logging
+
+  phala-inference-guard-gemma-4-26b-a4b-uncensored:
+    image: *pig-image
+    container_name: phala-inference-guard-gemma-4-26b-a4b-uncensored
+    networks: [serving-private]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      sglang-gemma-4-26b-a4b-uncensored: {condition: service_healthy}
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      UPSTREAM: http://sglang-gemma-4-26b-a4b-uncensored:30000
+      PREDICTIVE_TPS_REFERENCE: "20"
+      PROXY_TIMEOUT_SECONDS: "7200"
+      TLS_CERT_PATH: *cert-gemma
+    runtime: nvidia
+    privileged: true
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - evidences:/evidences:ro
+    logging: *logging
+
+  phala-inference-guard-gemma-4-31b-it:
+    image: *pig-image
+    container_name: phala-inference-guard-gemma-4-31b-it
+    networks: [serving-private]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      sglang-gemma-4-31b-it: {condition: service_healthy}
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      UPSTREAM: http://sglang-gemma-4-31b-it:30000
+      PREDICTIVE_TPS_REFERENCE: "20"
+      PROXY_TIMEOUT_SECONDS: "7200"
+      TLS_CERT_PATH: *cert-31b
+    runtime: nvidia
+    privileged: true
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - evidences:/evidences:ro
+    logging: *logging
+
+  tail-qwen3-embedding-8b:
+    image: *tail-image
+    container_name: tail-qwen3-embedding-8b
+    networks: [serving-private]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      sglang-qwen3-embedding-8b: {condition: service_healthy}
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+      LISTEN: 0.0.0.0:31081
+      UPSTREAM: http://sglang-qwen3-embedding-8b:30000
+      TLS_CERT_PATH: *cert-embedding
+      DSTACK_ENDPOINT: /var/run/dstack.sock
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    runtime: nvidia
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock:ro
+      - evidences:/evidences:ro
+    healthcheck:
+      test: [CMD, /phala-tail, healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+  haproxy:
+    image: *haproxy-image
+    container_name: haproxy
+    networks: [public-ingress, serving-private]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    command: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg]
+    environment:
+      TOKEN: ${TOKEN:?TOKEN is required}
+    labels:
+      config-sha256-haproxy-config: "@CONFIG_SHA256(haproxy-config)@"
+    configs:
+      - source: haproxy-config
+        target: /usr/local/etc/haproxy/haproxy.cfg
+        mode: 0444
+    healthcheck:
+      test: [CMD, haproxy, -c, -f, /usr/local/etc/haproxy/haproxy.cfg]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging: *logging
+
+volumes:
+  jit-cache-gemma-4-26b-a4b-uncensored: {}
+  jit-cache-qwen3-embedding-8b: {}
+  cert-data: {}
+  evidences: {}
+  alloy-cvm-runtime-state: {}
+  cvm-log-collector-state: {}
+
+networks:
+  public-ingress: {}
+  serving-private:
+    internal: true
+  weights-egress: {}
+  monitoring-egress: {}
+
+configs:
+  weights-gemma26b:
+    content: |
+      @WEIGHTS_MANIFEST(gemma26b)@
+  weights-embedding:
+    content: |
+      @WEIGHTS_MANIFEST(embedding)@
+  weights-gemma31b:
+    content: |
+      @WEIGHTS_MANIFEST(gemma31b)@
+  weights-check:
+    content: |
+      @WEIGHTS_SCRIPT(check)@
+  weights-prepare:
+    content: |
+      @WEIGHTS_SCRIPT(prepare)@
+
+  haproxy-config:
+    content: |
+      global
+          log stdout local0
+          maxconn 4096
+      defaults
+          log global
+          mode http
+          option dontlognull
+          option http-keep-alive
+          timeout connect 60s
+          timeout client 7200s
+          timeout server 7200s
+          timeout http-request 600s
+          timeout http-keep-alive 60s
+      resolvers docker
+          nameserver dns 127.0.0.11:53
+          timeout resolve 1s
+          timeout retry 1s
+          hold valid 10s
+      frontend gemma_frontend
+          bind *:80
+          acl public_health path /health
+          acl public_health_get method GET
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma26b_ready) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(embedding_ready) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma31b_ready) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma_backend) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(embedding_backend) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma31b_backend) lt 1 }
+          http-request return status 200 content-type text/plain string "ready" if public_health public_health_get
+          acl is_authorized hdr(Authorization) -m str "Bearer ${TOKEN:?TOKEN is required}"
+          http-request deny deny_status 401 unless is_authorized
+          http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -i premium }
+          http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -i basic }
+          default_backend gemma_backend
+      backend gemma_backend
+          http-reuse safe
+          http-response set-header X-Accel-Buffering no
+          server pig phala-inference-guard-gemma-4-26b-a4b-uncensored:8000 check maxconn 512 resolvers docker resolve-prefer ipv4 init-addr libc,none
+      frontend embedding_frontend
+          bind *:81
+          maxconn 64
+          timeout client 120s
+          timeout http-request 30s
+          acl public_health path /health
+          acl public_health_get method GET
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(embedding_ready) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(embedding_backend) lt 1 }
+          http-request return status 200 content-type text/plain string "ready" if public_health public_health_get
+          acl is_authorized hdr(Authorization) -m str "Bearer ${TOKEN:?TOKEN is required}"
+          http-request deny deny_status 401 unless is_authorized
+          acl embedding_post path /v1/embeddings
+          acl embedding_read path /v1/models /v1/attestation/report /v1/metrics /pig/metrics /healthz
+          acl is_post method POST
+          acl is_get method GET
+          http-request deny deny_status 404 if !embedding_post !embedding_read
+          http-request deny deny_status 405 if embedding_post !is_post
+          http-request deny deny_status 405 if embedding_read !is_get
+          acl is_attestation path /v1/attestation/report
+          use_backend embedding_attestation_backend if is_attestation
+          default_backend embedding_backend
+      backend embedding_backend
+          timeout queue 1s
+          timeout server 600s
+          http-reuse safe
+          server tail_embedding tail-qwen3-embedding-8b:31081 check maxconn 2 maxqueue 4 resolvers docker resolve-prefer ipv4 init-addr libc,none
+      backend embedding_attestation_backend
+          timeout queue 60s
+          timeout server 120s
+          server tail_embedding tail-qwen3-embedding-8b:31081 check maxconn 16 resolvers docker resolve-prefer ipv4 init-addr libc,none
+      frontend gemma31b_frontend
+          bind *:82
+          acl public_health path /health
+          acl public_health_get method GET
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma31b_ready) lt 1 }
+          http-request return status 503 content-type text/plain string "not ready" if public_health public_health_get { nbsrv(gemma31b_backend) lt 1 }
+          http-request return status 200 content-type text/plain string "ready" if public_health public_health_get
+          acl is_authorized hdr(Authorization) -m str "Bearer ${TOKEN:?TOKEN is required}"
+          http-request deny deny_status 401 unless is_authorized
+          http-request set-header X-User-Tier priority if { req.hdr(X-User-Tier) -i premium }
+          http-request set-header X-User-Tier default if { req.hdr(X-User-Tier) -i basic }
+          default_backend gemma31b_backend
+      backend gemma31b_backend
+          http-reuse safe
+          http-response set-header X-Accel-Buffering no
+          server pig phala-inference-guard-gemma-4-31b-it:8000 check maxconn 512 resolvers docker resolve-prefer ipv4 init-addr libc,none
+
+      # These checks reach each SGLang engine directly; PIG and TAIL liveness alone cannot prove model readiness.
+      backend gemma26b_ready
+          option httpchk GET /health
+          timeout check 5s
+          http-check expect status 200
+          server engine sglang-gemma-4-26b-a4b-uncensored:30000 check inter 15s rise 1 fall 1 init-state fully-down resolvers docker resolve-prefer ipv4 init-addr libc,none
+      backend embedding_ready
+          option httpchk GET /health
+          timeout check 5s
+          http-check expect status 200
+          server engine sglang-qwen3-embedding-8b:30000 check inter 15s rise 1 fall 1 init-state fully-down resolvers docker resolve-prefer ipv4 init-addr libc,none
+      backend gemma31b_ready
+          option httpchk GET /health
+          timeout check 5s
+          http-check expect status 200
+          server engine sglang-gemma-4-31b-it:30000 check inter 15s rise 1 fall 1 init-state fully-down resolvers docker resolve-prefer ipv4 init-addr libc,none
+  alloy-config-cvm-runtime:
+    content: |
+      logging {
+        level = "info"
+        format = "logfmt"
+      }
+      loki.source.api "complete_cvm" {
+        http {
+          listen_address = "127.0.0.1"
+          listen_port = 15140
+        }
+        grpc {
+          listen_address = "127.0.0.1"
+          listen_port = 15141
+        }
+        use_incoming_timestamp = true
+        max_send_message_size = "1MiB"
+        forward_to = [loki.relabel.component.receiver]
+      }
+      loki.relabel "component" {
+        forward_to = [loki.write.cpu04.receiver]
+        rule {
+          source_labels = ["service"]
+          target_label = "component"
+        }
+      }
+      loki.write "cpu04" {
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
+        endpoint {
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
+          basic_auth {
+            username = "@LOKI_SOURCE_ID@"
+            password = sys.env("LOKI_WRITE_PASSWORD")
+          }
+          follow_redirects = false
+          remote_timeout = "10s"
+          batch_size = "256KiB"
+          batch_wait = "200ms"
+          min_backoff_period = "1s"
+          max_backoff_period = "30s"
+          max_backoff_retries = 0
+          retry_on_http_429 = true
+        }
+      }
