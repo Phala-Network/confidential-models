@@ -1,0 +1,85 @@
+{
+  "schema": "workload/v1",
+  "workload": "gemma-4-embedding",
+  "models": [
+    "google/gemma-4-31b-it",
+    "phala/gemma-4-26b-a4b-uncensored",
+    "qwen/qwen3-embedding-8b"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "CERTBOT_EMAIL",
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "app_id": "f98e0d68ad168190908917062851300216e2c3ca",
+      "kms": "fast-eth",
+      "domains": [
+        "gemma-4-26b-a4b-uncensored.usw10-fast.phala.com",
+        "gemma-4-31b-it.usw10-fast.phala.com",
+        "qwen3-embedding-8b.usw10-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw10.phala.network",
+      "loki": {
+        "source_id": "f9d40b44127e48b25526ceb9cc8aa600",
+        "cvm_name": "gemma-4-embedding-usw10-fast"
+      }
+    }
+  ],
+  "weights": {
+    "gemma26b": {
+      "repository": "cloud19/gemma-4-26B-A4B-it-heretic-FP8-Static",
+      "revision": "0e75c5c353f6df6eae211788ec9563c4f65676da",
+      "manifest": "weights/gemma26b.sha256"
+    },
+    "gemma31b": {
+      "repository": "nvidia/Gemma-4-31B-IT-NVFP4",
+      "revision": "4135a98a9b728a548947683219633b25682223ac",
+      "manifest": "weights/gemma31b.sha256"
+    },
+    "embedding": {
+      "repository": "Qwen/Qwen3-Embedding-8B",
+      "revision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+      "manifest": "weights/embedding.sha256"
+    }
+  }
+}
