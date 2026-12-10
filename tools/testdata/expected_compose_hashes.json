@@ -32,6 +32,13 @@
         "compose_hash": "2582284b9c28810d46574f31607707cfdf199cb2682ba9e99ce798ec782ab9b9"
       }
     ],
+    "qwen3-8-27b-h200": [
+      {
+        "kms": "fast-eth",
+        "app_id": "2eaa68fdaa356d903740b94d3e5f9931ccf6b815",
+        "compose_hash": "dad7978bac24f4807beee4c87281bf6d959a59f358d4035935c9800ec329038b"
+      }
+    ],
     "qwen4-35b-a3b": [
       {
         "kms": "fast-eth",

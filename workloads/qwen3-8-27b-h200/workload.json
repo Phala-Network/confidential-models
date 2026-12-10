@@ -1,0 +1,77 @@
+{
+  "schema": "workload/v1",
+  "workload": "qwen3-8-27b-h200",
+  "models": [
+    "phala/qwen3.8-27b-uncensored",
+    "qwen/qwen3.8-27b"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.7",
+    "os_image_hash": "e6cd2f2dad00b90830f6e4b647d98056e580590adbf70b3449830c6e69de7ca5"
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "CERTBOT_EMAIL",
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "zfs",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "app_id": "2eaa68fdaa356d903740b94d3e5f9931ccf6b815",
+      "kms": "fast-eth",
+      "domains": [
+        "qwen3-8-27b.use1-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-use1.phala.network",
+      "loki": {
+        "source_id": "82c528afa37e69f971bd5520f3eddf24",
+        "cvm_name": "qwen3-8-27b-use1-fast"
+      }
+    }
+  ],
+  "weights": {
+    "base": {
+      "repository": "Qwen/Qwen3.8-27B-FP8",
+      "revision": "017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+      "manifest": "weights/base.sha256"
+    },
+    "unc": {
+      "repository": "PhalaCloud/Qwen3.8-27B-Uncensored-LoRA",
+      "revision": "588752bc181b999247f0e7df578bbc55d2b920e9",
+      "manifest": "weights/unc.sha256"
+    }
+  }
+}
