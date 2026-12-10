@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 25,
+  "sequence": 26,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -74,6 +74,26 @@
               "kms": "fast-eth",
               "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
               "compose_hash": "4727f9daa8304c86a8280fecd003d26ce5458a23c72da2e23495b9242fd4ccd2"
+            }
+          ]
+        }
+      ]
+    },
+    "gemma-4-embedding": {
+      "models": [
+        "google/gemma-4-31b-it",
+        "phala/gemma-4-26b-a4b-uncensored",
+        "qwen/qwen3-embedding-8b"
+      ],
+      "enforce": false,
+      "releases": [
+        {
+          "release": "gemma-4-embedding/2026-12-10",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "f98e0d68ad168190908917062851300216e2c3ca",
+              "compose_hash": "921aec1a612a86b4cb58ade62a6da94f8cb579de60718e9fce2a192e706453d9"
             }
           ]
         }
