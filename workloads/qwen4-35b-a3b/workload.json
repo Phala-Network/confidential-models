@@ -60,6 +60,18 @@
         "source_id": "d5aa5d85fcafc34080915284951cd095",
         "cvm_name": "qwen4-35b-a3b-use1-fast"
       }
+    },
+    {
+      "app_id": "b1cdf23993a577f46010aac6132f049120e68db7",
+      "kms": "fast-eth",
+      "domains": [
+        "qwen4-35b-a3b-b.use1-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-use1.phala.network",
+      "loki": {
+        "source_id": "ac142281ad66dc1853f10e031d032fe0",
+        "cvm_name": "qwen4-35b-a3b-use1-fast-b"
+      }
     }
   ],
   "weights": {
