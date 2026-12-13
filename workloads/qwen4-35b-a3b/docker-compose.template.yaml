@@ -4,7 +4,7 @@
 x-domain: &domain "@DOMAIN@"
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:qwen4-phala-lora-3@sha256:c91fc2c537b08936b706e0c24b816b58628a209c8ef23b8ca49386ee31743174
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:qwen4-phala-lora-4@sha256:fab771e6cff3cea81fbb32bc5433a585ffdfda4551d9629e0db473065df52abb
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
