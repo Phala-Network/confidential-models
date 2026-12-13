@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 27,
+  "sequence": 28,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -201,6 +201,21 @@
               "compose_hash": "88d37d19588a14923b235f06d3faccf129689d18dceed21f192c0fe060fc5acb"
             }
           ]
+        },
+        {
+          "release": "qwen4-35b-a3b/2026-12-13",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "b1cdf23993a577f46010aac6132f049120e68db7",
+              "compose_hash": "bac07a8de98f3abbce877ece634ded87aa398f278980d1974b04330565659d21"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "cc014af482a18ddb61f68f96fc1b70875d4f2aa4",
+              "compose_hash": "7c06777d8146bbe4aa54443f5fec088b78d10c5b507469a44ab537db83ef430e"
+            }
+          ]
         }
       ]
     },
@@ -251,6 +266,21 @@
               "kms": "fast-eth",
               "app_id": "bb3828ddb275bc5f05802b9b5f9a881539f441c1",
               "compose_hash": "a5b8bda88839cd57d182f7350155301dfda0ed7865fb88afb9689d69eb38d806"
+            }
+          ]
+        },
+        {
+          "release": "qwen4-35b-a3b-cohost/2026-12-13",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "12af0aa4f9c0a4ec8564cdbca7479cbf04c5ea97",
+              "compose_hash": "4e949f07e9bf840113b95bb95273b795b32d7aa0b48acc8c7e9cbdb4153412de"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "bb3828ddb275bc5f05802b9b5f9a881539f441c1",
+              "compose_hash": "ae6b8968571601f5a466db23ac9a0cf7b46cf5383823dc786c94a171a099880f"
             }
           ]
         }
