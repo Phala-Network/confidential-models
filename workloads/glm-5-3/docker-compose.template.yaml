@@ -129,7 +129,8 @@ services:
       # Host-memory L2 for evicted prefixes; write_back follows the SGLang GLM-5.3 B300 recipe.
       --enable-hierarchical-cache,
       --hicache-host-memory-mode, cache,
-      --hicache-ratio, "0.75",
+      # Keep the KV block under 64 GiB because PyTorch rounds pinned blocks up to a power of two.
+      --hicache-ratio, "0.65",
       --hicache-mem-layout, page_first_direct,
       --hicache-io-backend, direct,
       --hicache-write-policy, write_back,
