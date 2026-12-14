@@ -31,12 +31,12 @@
       {
         "kms": "fast-eth",
         "app_id": "3fcbfa3062734cb969c291845f95c3dbbf83624c",
-        "compose_hash": "536bf0863d46750112b4f06e4f295fb70308d4895938904846bf9d86407d41a3"
+        "compose_hash": "5238c3cf0e5af225200f0fcd3791ca8f9851330575d4dc9d4fdeacf07ea19155"
       },
       {
         "kms": "fast-eth",
         "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
-        "compose_hash": "e3197fa1ca243102abea20c040e2e8260b14cecb94558f5d26c29d620361bd3f"
+        "compose_hash": "f19159f5d6837a02520c46f6e9cfd3c56aafa844e232be1fc65c750a8b7ebca6"
       }
     ],
     "qwen3-8-27b-h200": [
