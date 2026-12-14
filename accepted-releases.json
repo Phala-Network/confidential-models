@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 29,
+  "sequence": 30,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -128,6 +128,21 @@
               "kms": "fast-eth",
               "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
               "compose_hash": "2582284b9c28810d46574f31607707cfdf199cb2682ba9e99ce798ec782ab9b9"
+            }
+          ]
+        },
+        {
+          "release": "glm-5-3/2026-12-14",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "3fcbfa3062734cb969c291845f95c3dbbf83624c",
+              "compose_hash": "536bf0863d46750112b4f06e4f295fb70308d4895938904846bf9d86407d41a3"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
+              "compose_hash": "e3197fa1ca243102abea20c040e2e8260b14cecb94558f5d26c29d620361bd3f"
             }
           ]
         }
