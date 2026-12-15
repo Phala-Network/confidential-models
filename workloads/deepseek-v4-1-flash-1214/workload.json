@@ -67,7 +67,7 @@
       "domains": ["deepseek-v4-1-flash-1214-test.usw16.phala.com"],
       "gateway_domain": "dstack-pha1-usw2.phala.network",
       "loki": {
-        "source_id": "2067b22fa92b9da47619535926dca4bd",
+        "source_id": "0ead03b9638ffa173e4876933a00e6ea",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-test"
       }
     },
@@ -79,7 +79,7 @@
       ],
       "gateway_domain": "dstack-fast-usw16.phala.network",
       "loki": {
-        "source_id": "bbf98bbf6ac67aa55f7be01088a9aecd",
+        "source_id": "a74c438a5d6c7d03e9e77532a110c3c5",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-fast-a"
       }
     }
