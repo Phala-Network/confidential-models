@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 35,
+  "sequence": 36,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -93,6 +93,21 @@
               "kms": "fast-eth",
               "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
               "compose_hash": "33d5637c1c32c81b9f7a59c8cca79c67f2a64ec54821d8bfb53338e3e369a5a6"
+            }
+          ]
+        },
+        {
+          "release": "deepseek-v4-1-flash-1214/2026-12-15-3",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
+              "compose_hash": "33d5637c1c32c81b9f7a59c8cca79c67f2a64ec54821d8bfb53338e3e369a5a6"
+            },
+            {
+              "kms": "phala",
+              "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
+              "compose_hash": "802da2b4bd00ed1fa3807745aee26269696390f7498ac9ea67179094c046c906"
             }
           ]
         }
