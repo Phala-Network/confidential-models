@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 34,
+  "sequence": 35,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -85,7 +85,18 @@
         "phala/deepseek-v4.1-flash-1214-uncensored"
       ],
       "enforce": false,
-      "releases": []
+      "releases": [
+        {
+          "release": "deepseek-v4-1-flash-1214/2026-12-15-2",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
+              "compose_hash": "33d5637c1c32c81b9f7a59c8cca79c67f2a64ec54821d8bfb53338e3e369a5a6"
+            }
+          ]
+        }
+      ]
     },
     "gemma-4-embedding": {
       "models": [
