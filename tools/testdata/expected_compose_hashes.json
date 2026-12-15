@@ -20,6 +20,13 @@
         "compose_hash": "4727f9daa8304c86a8280fecd003d26ce5458a23c72da2e23495b9242fd4ccd2"
       }
     ],
+    "deepseek-v4-1-flash-1214": [
+      {
+        "kms": "phala",
+        "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
+        "compose_hash": "91b7168bd3bc6351f9afd0a2e1ace278ecced923cb9a1e9dd086b3c558694e77"
+      }
+    ],
     "gemma-4-embedding": [
       {
         "kms": "fast-eth",
