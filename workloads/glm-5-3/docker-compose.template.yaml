@@ -126,14 +126,6 @@ services:
       --tp-size, "4",
       --quantization, modelopt_mixed,
       --mem-fraction-static, "0.85",
-      # Host-memory L2 for evicted prefixes; write_back follows the SGLang GLM-5.3 B300 recipe.
-      --enable-hierarchical-cache,
-      --hicache-host-memory-mode, cache,
-      # Keep the KV block under 64 GiB because PyTorch rounds pinned blocks up to a power of two.
-      --hicache-ratio, "0.65",
-      --hicache-mem-layout, page_first_direct,
-      --hicache-io-backend, direct,
-      --hicache-write-policy, write_back,
       --max-running-requests, "64",
       --schedule-policy, shortest-prefill-first,
       # Up to 8 decode rounds between prefill batches while anything decodes: a long prefill cannot freeze streams.
@@ -174,8 +166,6 @@ services:
       # NUMA: no GPU-to-node auto-binding in a VM (virtual topology); never crash on bind.
       SGLANG_NUMA_BIND_V2: "0"
       SGLANG_AUTO_NUMA_BIND: "0"
-      # Confidential GPUs reject cudaHostRegister.
-      SGLANG_HICACHE_CUDA_HOST_ALLOC: "1"
       # The defaults (/root/.triton, /tmp) are not on the persistent volume.
       TRITON_CACHE_DIR: /root/.cache/triton
       TORCHINDUCTOR_CACHE_DIR: /root/.cache/torchinductor
