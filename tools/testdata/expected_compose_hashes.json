@@ -24,12 +24,12 @@
       {
         "kms": "fast-eth",
         "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
-        "compose_hash": "33d5637c1c32c81b9f7a59c8cca79c67f2a64ec54821d8bfb53338e3e369a5a6"
+        "compose_hash": "ca5b450df2ba5eec2ea5b269c9b6981487891d73c0533152d87719557d7e9782"
       },
       {
         "kms": "phala",
         "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
-        "compose_hash": "802da2b4bd00ed1fa3807745aee26269696390f7498ac9ea67179094c046c906"
+        "compose_hash": "abe91bddca3491982c4755ddcba81c24238705eccb16207915d935bba681b7ef"
       }
     ],
     "gemma-4-embedding": [
