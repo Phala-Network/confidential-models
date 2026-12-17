@@ -35,6 +35,7 @@
     "allowed_envs": [
       "CLOUDFLARE_API_TOKEN",
       "CERTBOT_EMAIL",
+      "LOKI_WRITE_PASSWORD",
       "TOKEN"
     ]
   },

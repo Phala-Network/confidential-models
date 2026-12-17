@@ -4,6 +4,8 @@
 # sends /v1/attestation/report to vllm-proxy and everything else to the embedding server.
 # prepare-weights-minilm reuses the persistent Hugging Face cache and verifies new downloads.
 # The embedding server verifies every file against the manifest on every start, then loads the snapshot offline.
+# Every container logs to journald. cvm-log-collector reads the journal and the kernel log, redacts credentials and
+# hands the records to alloy-cvm-runtime, which writes them to the app's own Loki source.
 
 x-domain: &domain @DOMAIN@
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
@@ -12,14 +14,82 @@ x-tei-image: &tei-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
 x-proxy-image: &proxy-image ghcr.io/dstack-tee/vllm-proxy:v0.2.22@sha256:01770dcca4e6bee5c386bfe875ded111a81e38052298977e783710978f116b39
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.9-alpine@sha256:ffa84b4c5b27c1d120340a90d2c1f4aa67c0fe4751903863d7253ef6249d4947
+x-alloy-image: &alloy-image grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+x-cvm-log-collector-image: &cvm-log-collector-image ghcr.io/phala-network/cvm-log-collector:v0.1.1@sha256:c8f4dd2db4c71bbebbd31f5add0034ad1d5533838bb1e97569b431b722d3dcf0
 
 x-logging: &logging
-  driver: json-file
+  driver: journald
   options:
-    max-size: "50m"
-    max-file: "3"
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: 'false'
+    cache-max-size: 10m
+    cache-max-file: '3'
+    cache-compress: 'true'
 
 services:
+  alloy-cvm-runtime:
+    image: *alloy-image
+    container_name: alloy-cvm-runtime
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+      - run
+      - --storage.path=/var/lib/phala-alloy
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      LOKI_WRITE_PASSWORD: ${LOKI_WRITE_PASSWORD:?LOKI_WRITE_PASSWORD is required}
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    cpus: "0.5"
+    pids_limit: 96
+    networks: [monitoring-egress]
+    volumes:
+      - alloy-cvm-runtime-state:/var/lib/phala-alloy
+    configs:
+      - source: alloy-config-cvm-runtime
+        target: /etc/alloy/config.alloy
+    labels:
+      config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
+    logging: *logging
+
+  cvm-log-collector:
+    image: *cvm-log-collector-image
+    container_name: cvm-log-collector
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      - alloy-cvm-runtime
+    environment:
+      CVM_UUID: ""
+      CVM_REGION: use1
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SYSLOG]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: "0.75"
+    pids_limit: 48
+    # The collector reaches Alloy on its loopback and has no network of its own.
+    network_mode: service:alloy-cvm-runtime
+    devices:
+      - /dev/kmsg:/dev/kmsg:r
+    tmpfs:
+      - /run/collector:rw,noexec,nosuid,size=80m,mode=0700
+    volumes:
+      - cvm-log-collector-state:/var/lib/cvm-log-collector
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      config-sha256-alloy-config-cvm-runtime: "@CONFIG_SHA256(alloy-config-cvm-runtime)@"
+    logging: *logging
+
   dstack-ingress:
     image: *ingress-image
     container_name: dstack-ingress
@@ -141,9 +211,12 @@ services:
 volumes:
   cert-data: {}
   evidences: {}
+  alloy-cvm-runtime-state: {}
+  cvm-log-collector-state: {}
 
 networks:
   weights-egress: {}
+  monitoring-egress: {}
 
 configs:
   weights-minilm:
@@ -212,3 +285,47 @@ configs:
       if [ -f /var/run/haproxy.pid ]; then
         kill -USR1 $(cat /var/run/haproxy.pid) 2>/dev/null || true
       fi
+  alloy-config-cvm-runtime:
+    content: |
+      logging {
+        level = "info"
+        format = "logfmt"
+      }
+      loki.source.api "complete_cvm" {
+        http {
+          listen_address = "127.0.0.1"
+          listen_port = 15140
+        }
+        grpc {
+          listen_address = "127.0.0.1"
+          listen_port = 15141
+        }
+        use_incoming_timestamp = true
+        max_send_message_size = "1MiB"
+        forward_to = [loki.relabel.component.receiver]
+      }
+      loki.relabel "component" {
+        forward_to = [loki.write.cpu04.receiver]
+        rule {
+          source_labels = ["service"]
+          target_label  = "component"
+        }
+      }
+      loki.write "cpu04" {
+        external_labels = {cvm_name = "@LOKI_CVM_NAME@", timezone = "UTC"}
+        endpoint {
+          url = "https://grafana.phala.network/loki-onboard/push/@LOKI_SOURCE_ID@/loki/api/v1/push"
+          basic_auth {
+            username = "@LOKI_SOURCE_ID@"
+            password = sys.env("LOKI_WRITE_PASSWORD")
+          }
+          follow_redirects = false
+          remote_timeout = "10s"
+          batch_size = "256KiB"
+          batch_wait = "200ms"
+          min_backoff_period = "1s"
+          max_backoff_period = "30s"
+          max_backoff_retries = 0
+          retry_on_http_429 = true
+        }
+      }
