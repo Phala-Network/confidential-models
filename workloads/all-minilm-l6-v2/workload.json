@@ -47,6 +47,10 @@
       "domains": [
         "all-minilm-l6-v2.use1-fast.phala.com"
       ],
+      "loki": {
+        "source_id": "5c82e2856cac0188b4228cd28be26a3b",
+        "cvm_name": "all-minilm-l6-v2-use1-fast"
+      },
       "app_compose": {
         "port_policy": {
           "ports": [
