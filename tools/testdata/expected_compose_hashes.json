@@ -74,7 +74,7 @@
       {
         "kms": "fast-eth",
         "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
-        "compose_hash": "415560aae84cb84b547ce410051a8196dedb5d7bbbaccf811f0eb43bbc5c8eb3"
+        "compose_hash": "68fdfd0cf8fdebdf46944edc5fed6d94c90e9da78a08adbb3bd5a4171d33a873"
       }
     ],
     "qwen4-35b-a3b-cohost": [
