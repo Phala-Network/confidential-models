@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 38,
+  "sequence": 39,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -194,7 +194,8 @@
     },
     "kimi-k3-1-pro": {
       "models": [
-        "moonshotai/kimi-k3.1-pro"
+        "moonshotai/kimi-k3.1-pro",
+        "phala/kimi-k3.1-pro-uncensored"
       ],
       "enforce": false,
       "releases": [
