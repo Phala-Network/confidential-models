@@ -60,8 +60,8 @@ class Scripts(unittest.TestCase):
         script.write_text(text)
         return self.run_script(script, "m", REPOSITORY, REVISION, self.manifest, **env_extra)
 
-    def check(self):
-        return self.run_script(TOOLS / "check-weights.sh", self.manifest, self.snapshot)
+    def check(self, **env_extra):
+        return self.run_script(TOOLS / "check-weights.sh", self.manifest, self.snapshot, **env_extra)
 
     def requests(self):
         path = self.serve / ".requests"
@@ -145,8 +145,48 @@ class Scripts(unittest.TestCase):
         self.assertIn("weights ready", self.prepare().stdout)
         self.assertEqual(calls.read_text().splitlines(), [str(self.manifest)])
         self.assertEqual(self.check().returncode, 0)
-        self.assertEqual(calls.read_text().splitlines()[1:], [f"--strict --quiet --check {self.manifest}"])
+        self.assertIn("--check", calls.read_text().splitlines()[1])
         self.assertEqual(len(self.requests()), 2)
+
+    def test_parallel_check_requires_every_shard(self):
+        lines = []
+        for i in range(8):
+            path = f"part-{i}.bin"
+            data = bytes([i]) * 1024
+            (self.serve / path).write_bytes(data)
+            lines.append(f"{hashlib.sha256(data).hexdigest()}  {path}\n")
+        self.manifest.write_text("".join(lines))
+        self.assertEqual(self.prepare().returncode, 0)
+        spy = self.bin / "sha256sum"
+        spy.write_text(f'''#!/bin/sh
+touch "$SERVE/active-$$"
+sleep 0.1
+(set -- "$SERVE"/active-*; echo "$#" >> "$SERVE/.checks")
+rm "$SERVE/active-$$"
+exec "{shutil.which('sha256sum')}" "$@"
+''')
+        spy.chmod(0o755)
+        # The engine's OpenMP settings must not serialize the weight check.
+        result = self.check(OMP_NUM_THREADS="1", OMP_THREAD_LIMIT="1")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertGreater(max(map(int, (self.serve / ".checks").read_text().split())), 1)
+        spy.unlink()
+        shard = self.snapshot / "part-3.bin"
+        shard.write_bytes(b"corrupt")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(shard.name, result.stdout + result.stderr)
+        shard.unlink()
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not hold exactly the files", result.stderr)
+
+    def test_xargs_failure_blocks_startup(self):
+        self.assertEqual(self.prepare().returncode, 0)
+        xargs = self.bin / "xargs"
+        xargs.write_text("#!/bin/sh\nexit 1\n")
+        xargs.chmod(0o755)
+        self.assertNotEqual(self.check().returncode, 0)
 
     def test_content_corruption_blocks_the_engine_until_it_uses_a_fresh_cache(self):
         self.prepare()
