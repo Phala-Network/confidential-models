@@ -52,4 +52,6 @@ for entry in $want; do
   [ -f "$target" ] || fail "$snapshot/$entry does not point to a regular file"
 done
 [ "${3-}" = --structure-only ] && exit 0
-sha256sum --strict --quiet --check "$manifest" || fail "a file in $snapshot does not match $manifest"
+# Pass each line literally as one argument, including any quotes or backslashes in the path.
+xargs -d '\n' -n 1 -P 8 sh -c 'printf "%s\n" "$1" | sha256sum --strict --quiet --check -' sh <"$manifest" ||
+  fail "a file in $snapshot does not match $manifest"
