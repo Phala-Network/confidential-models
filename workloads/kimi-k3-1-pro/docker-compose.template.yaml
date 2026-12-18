@@ -121,6 +121,17 @@ services:
       - "unc=@WEIGHTS(unc)@"
       - --max-loras-per-batch
       - "2"
+      - --enable-hierarchical-cache
+      - --hicache-host-memory-mode
+      - cache
+      - --hicache-ratio
+      - "1.0"
+      - --hicache-mem-layout
+      - page_first_direct
+      - --hicache-io-backend
+      - direct
+      - --hicache-write-policy
+      - write_through_selective
       - --host
       - 0.0.0.0
       - --port
@@ -212,6 +223,8 @@ services:
       SGLANG_K3_AR_FUSION: "0"
       SGLANG_RAGGED_VERIFY_MODE: static
       SGLANG_DISABLE_KDA_PREFILL_GRAPH_EXTEND: "1"
+      SGLANG_HICACHE_CUDA_HOST_ALLOC: "1"
+      SGLANG_HICACHE_MIN_PREFIX_TOKENS: "20000"
       FLASHINFER_WORKSPACE_BASE: /jit/flashinfer
       SGLANG_CACHE_DIR: /jit/sglang
       SGLANG_JIT_CACHE_DIR: /jit/sglang-jit
