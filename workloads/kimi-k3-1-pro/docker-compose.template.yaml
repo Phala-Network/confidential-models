@@ -2,7 +2,7 @@
 # moonshotai/kimi-k3.1-pro:unc selects the verified LoRA adapter.
 x-domain: &domain "@DOMAIN@"
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-r9@sha256:a242aeb1ceba81830a1749e441a6e669f3bac0fdd2ff293241b48ed3314b9e64
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-r10@sha256:d16c386c32ecaa92162783be65688a898893142fa600195ebdd5dde979681ad7
 x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
