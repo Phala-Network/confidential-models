@@ -22,7 +22,7 @@
     },
     "unc": {
       "repository": "PhalaCloud/Kimi-K3.1-Pro-Uncensored-LoRA",
-      "revision": "PENDING_UNC_HF_REVISION",
+      "revision": "c9f08ed0af722db3d997163932aaf0c9cc19cdb0",
       "manifest": "weights/unc.sha256"
     }
   },
