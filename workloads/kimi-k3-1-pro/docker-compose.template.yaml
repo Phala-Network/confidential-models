@@ -14,6 +14,11 @@ x-logging: &logging
   driver: journald
   options:
     tag: "{{.Name}}"
+    mode: non-blocking
+    max-buffer-size: 8m
+    cache-disabled: "false"
+    cache-max-size: 10m
+    cache-max-file: "3"
 
 services:
   prepare-weights-base:
@@ -78,7 +83,7 @@ services:
 
   sglang:
     image: *sglang-image
-    restart: unless-stopped
+    restart: always
     init: true
     stop_grace_period: 10m
     runtime: nvidia
@@ -142,6 +147,7 @@ services:
       - "1"
       - --context-length
       - "1048576"
+      - --stream-response-default-include-usage
       - --max-running-requests
       - "16"
       - --schedule-policy
@@ -295,6 +301,7 @@ services:
       interval: 10s
       timeout: 6s
       retries: 3
+      start_period: 10s
     logging: *logging
 
   dstack-ingress:
@@ -313,7 +320,7 @@ services:
       CLIENT_MAX_BODY_SIZE: 100m
       PROXY_READ_TIMEOUT: 1800s
       PROXY_SEND_TIMEOUT: 1800s
-      PROXY_CONNECT_TIMEOUT: 60s
+      PROXY_CONNECT_TIMEOUT: 600s
     ports: ["443:443"]
     networks: [public-ingress]
     volumes:
