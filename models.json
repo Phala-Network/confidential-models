@@ -12,6 +12,7 @@
     "phala/deepseek-v4.1-flash-1214-uncensored": ["deepseek-v4-1-flash-1214"],
     "phala/gemma-4-26b-a4b-uncensored": ["gemma-4-embedding"],
     "phala/glm-5.3-uncensored": ["glm-5-3"],
+    "phala/kimi-k3.1-pro-uncensored": ["kimi-k3-1-pro"],
     "phala/qwen3.8-27b-uncensored": ["qwen3-8-27b-h200"],
     "phala/qwen4-35b-a3b-uncensored": ["qwen4-35b-a3b", "qwen4-35b-a3b-cohost"],
     "qwen/qwen-2.5-7b-instruct": ["qwen4-35b-a3b-cohost"],

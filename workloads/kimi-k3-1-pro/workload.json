@@ -2,7 +2,8 @@
   "schema": "workload/v1",
   "workload": "kimi-k3-1-pro",
   "models": [
-    "moonshotai/kimi-k3.1-pro"
+    "moonshotai/kimi-k3.1-pro",
+    "phala/kimi-k3.1-pro-uncensored"
   ],
   "os_image": {
     "name": "dstack-0.6.7",
@@ -18,6 +19,11 @@
       "repository": "RadixArk/Kimi-K3.1-Dflash2-Preview",
       "revision": "d0d8bc2e3c6d0a195d2e00a49017e71ca8d881f1",
       "manifest": "weights/draft.sha256"
+    },
+    "unc": {
+      "repository": "PhalaCloud/Kimi-K3.1-Pro-Uncensored-LoRA",
+      "revision": "PENDING_UNC_HF_REVISION",
+      "manifest": "weights/unc.sha256"
     }
   },
   "app_compose": {
