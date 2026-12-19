@@ -77,6 +77,21 @@
         "cvm_name": "kimi-k3-1-pro-usw15-fast"
       },
       "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad"
+    },
+    {
+      "kms": "fast-eth",
+      "domains": [
+        "kimi-k3-1-pro.usw28-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw28.phala.network",
+      "loki": {
+        "source_id": "f4d86a348b9b47170aeeb0b95a753498",
+        "cvm_name": "kimi-k3-1-pro-usw28-fast"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      },
+      "app_id": "9deea9d2cdfd1e759f8f4297325d658c1063eb1c"
     }
   ]
 }
