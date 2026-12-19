@@ -347,7 +347,7 @@ services:
     depends_on: [alloy-cvm-runtime]
     environment:
       CVM_UUID: ""
-      CVM_REGION: usw15
+      CVM_REGION: node
     user: "0:0"
     read_only: true
     cap_drop: [ALL]
