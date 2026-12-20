@@ -176,12 +176,13 @@ services:
       --no-enable-decoder-swa-bounded-replay,
       --mem-fraction-static, "0.75",
       --context-length, "1048576",
-      # usw27 R2x peak replay (Dec 19, 09:03–09:28 PST): queue p95 22.0 → 7.1 s,
-      # short TTFT p95 32.7 → 8.5 s, max stream gap 120 → 2.6 s.
+      # R4b on usw27 (worst 25-minute replay, 1,201 requests, four TP2 arms):
+      # 32K without aging vs aging 1.0: queue p50/p95/p99 0.06/0.17/6.6 vs 0.08/6.86/15.8 s,
+      # TTFT p95 for >=65K uncached tokens 19.6 vs 27.0 s. Max stream gap 2.8 s, 0 errors, 0 restarts.
       # r8 requires giving up tier priority scheduling for shortest-prefill-first.
       --schedule-policy, shortest-prefill-first,
       --prefill-decode-interval, "4",
-      --shortest-prefill-aging-factor, "1.0", --chunked-prefill-size, "16384", --max-prefill-tokens, "16384",
+      --chunked-prefill-size, "32768", --max-prefill-tokens, "32768",
       --max-running-requests, "64",
       --swa-prefix-tails, "2048",
       --cuda-graph-backend-decode, full,
