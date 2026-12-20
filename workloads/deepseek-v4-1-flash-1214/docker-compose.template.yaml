@@ -71,7 +71,7 @@ services:
     - alloy-cvm-runtime
     environment:
       CVM_UUID: ''
-      CVM_REGION: usw16
+      CVM_REGION: @REGION@
     user: 0:0
     read_only: true
     cap_drop:
@@ -172,23 +172,19 @@ services:
       --tp-size, "2",
       --ep-size, "2",
       --engram-config, '{"placement":"cpu_private"}',
-      --enable-hierarchical-cache,
-      --hicache-host-memory-mode, cache,
-      --hicache-ratio, "0.25",
-      --hicache-mem-layout, page_first_direct,
-      --hicache-io-backend, direct,
-      --hicache-write-policy, write_through_selective,
+      --model-loader-extra-config, '{"enable_multithread_load":true,"num_threads":12}',
       --no-enable-decoder-swa-bounded-replay,
       --mem-fraction-static, "0.75",
       --context-length, "1048576",
-      --chunked-prefill-size, "8192",
-      --max-prefill-tokens, "8192",
+      # usw27 R2x peak replay (Dec 19, 09:03–09:28 PST): queue p95 22.0 → 7.1 s,
+      # short TTFT p95 32.7 → 8.5 s, max stream gap 120 → 2.6 s.
+      # r8 requires giving up tier priority scheduling for shortest-prefill-first.
+      --schedule-policy, shortest-prefill-first,
+      --prefill-decode-interval, "4",
+      --shortest-prefill-aging-factor, "1.0",
+      --chunked-prefill-size, "16384", --max-prefill-tokens, "16384",
       --max-running-requests, "64",
       --swa-prefix-tails, "2048",
-      --schedule-policy, hrrn,
-      --enable-priority-scheduling,
-      --disable-priority-preemption,
-      --default-priority-value, "1",
       --cuda-graph-backend-decode, full,
       --cuda-graph-backend-prefill, disabled,
       --cuda-graph-max-bs-decode, "64",
@@ -215,7 +211,6 @@ services:
       --uvicorn-access-log-exclude-prefixes, "/metrics", "/health", "/ready"
     ]
     environment:
-      SGLANG_HICACHE_CUDA_HOST_ALLOC: "1"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: "compute,utility"
       NVIDIA_DISABLE_REQUIRE: "1"

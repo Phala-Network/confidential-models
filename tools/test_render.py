@@ -92,6 +92,12 @@ class Placeholders(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(render.RenderError):
                 render.render_compose(TEMPLATE + f"# {bad}\n", APP)
 
+    def test_region_is_independent_of_the_gateway(self):
+        app = dict(APP, region="usw16", gateway_domain="dstack-pha1-usw2.phala.network")
+        self.assertEqual(render.render_compose("@REGION@", app), "usw16")
+        with self.assertRaisesRegex(render.RenderError, "valid region"):
+            render.render_compose("@REGION@", dict(app, region="usw16\nextra: value"))
+
     def test_domain_needs_exactly_one(self):
         for domains in ([], ["a.example.com", "b.example.com"]):
             with self.subTest(domains), self.assertRaisesRegex(render.RenderError, "exactly one domain"):

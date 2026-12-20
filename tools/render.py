@@ -16,6 +16,7 @@ adds it. An app on the Phala KMS gets the workload's pinned pre-launch script, i
 the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
     @DOMAIN(LABEL)@          the app's domain whose first DNS label is LABEL, which must match exactly once
+    @REGION@                 the app's CVM region, independent of its gateway
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
@@ -88,7 +89,7 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(DOMAIN|GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
+PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
                          r"WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)(?:\(([A-Za-z0-9_.-]+)\))?@")
 BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
@@ -108,7 +109,7 @@ PERSISTENT_MOUNT = re.compile(r"(/var/volatile/dstack/persistent[^\s:\"',\]]*):(
 WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
                    "import-shared-blobs": "import-shared-blobs.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
-APP_OPTIONAL_KEYS = {"gateway_domain", "app_compose", "loki"}
+APP_OPTIONAL_KEYS = {"gateway_domain", "region", "app_compose", "loki"}
 LOKI_FIELDS = {
     "source_id": re.compile(r"[0-9a-f]{32}"),
     "cvm_name": re.compile(r"[a-z0-9][a-z0-9-]{0,62}"),
@@ -300,6 +301,11 @@ def render_compose(template, app, weights=None, root=ROOT):
             if not isinstance(value, str) or not LOKI_FIELDS[field].fullmatch(value):
                 raise RenderError(f"@{kind}@ needs a valid {label(app)} loki.{field}")
             return value
+        if kind == "REGION":
+            region = app.get("region")
+            if not isinstance(region, str) or not re.fullmatch(r"[a-z]+[0-9]+", region):
+                raise RenderError(f"@REGION@ needs a valid region for {label(app)}")
+            return region
         value = app.get("gateway_domain")
         if not value:
             raise RenderError(f"{match.group(0)} needs the app's gateway_domain, which {label(app)} does not have")

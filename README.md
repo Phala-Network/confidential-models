@@ -34,7 +34,8 @@ one compose hash. In `workload.json`:
   never holds them, and unknown keys are refused.
 
 The template's placeholders include `@DOMAIN@` (the app's one domain), `@DOMAIN(LABEL)@` (the unique domain
-with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@LOKI_SOURCE_ID@` or
+with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@REGION@` set
+`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@LOKI_SOURCE_ID@` or
 `@LOKI_CVM_NAME@` set their own `loki`
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
