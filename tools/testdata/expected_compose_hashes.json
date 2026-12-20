@@ -11,6 +11,11 @@
     "deepseek-v4-1-flash-1017": [
       {
         "kms": "fast-eth",
+        "app_id": "09ad28c2a77a473b1d5c25a90ec4794bf9b00362",
+        "compose_hash": "29a53b2beadfe8e11dec844bb4c13e0c7b6b65ce006908736385d1607ff96722"
+      },
+      {
+        "kms": "fast-eth",
         "app_id": "30758576b6a7a5eb9b749c2a8c4f7448a1a80121",
         "compose_hash": "b83233158a4100cbce940a70b17bc886a023f47b50683d5a3c4bc2c3901d140e"
       },
