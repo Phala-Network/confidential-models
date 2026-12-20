@@ -2,7 +2,7 @@
 # moonshotai/kimi-k3.1-pro:unc selects the verified LoRA adapter.
 x-domain: &domain "@DOMAIN@"
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-r10@sha256:d16c386c32ecaa92162783be65688a898893142fa600195ebdd5dde979681ad7
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-r11@sha256:dd868fef0f1949cb3139c26cf3e190efd8a9b3e6e4c195448ac502b1a65d94ef
 x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
@@ -126,6 +126,17 @@ services:
       - "unc=@WEIGHTS(unc)@"
       - --max-loras-per-batch
       - "2"
+      - --enable-hierarchical-cache
+      - --hicache-host-memory-mode
+      - cache
+      - --hicache-ratio
+      - "2.0"
+      - --hicache-mem-layout
+      - layer_first
+      - --hicache-io-backend
+      - direct
+      - --hicache-write-policy
+      - write_through_selective
       - --host
       - 0.0.0.0
       - --port
@@ -140,11 +151,9 @@ services:
       - --max-running-requests
       - "16"
       - --schedule-policy
-      - hrrn
-      - --enable-priority-scheduling
-      - --disable-priority-preemption
-      - --default-priority-value
-      - "1"
+      - shortest-prefill-first
+      - --prefill-decode-interval
+      - "4"
       - --mem-fraction-static
       - "0.90"
       - --kv-cache-dtype
@@ -218,6 +227,8 @@ services:
       SGLANG_K3_AR_FUSION: "0"
       SGLANG_RAGGED_VERIFY_MODE: static
       SGLANG_DISABLE_KDA_PREFILL_GRAPH_EXTEND: "1"
+      SGLANG_HICACHE_CUDA_HOST_ALLOC: "1"
+      SGLANG_HICACHE_MIN_PREFIX_TOKENS: "20000"
       SGLANG_ENABLE_MLP_SYNC_METADATA_FILL: "1"
       FLASHINFER_WORKSPACE_BASE: /jit/flashinfer
       SGLANG_CACHE_DIR: /jit/sglang
