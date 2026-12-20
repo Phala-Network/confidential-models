@@ -130,7 +130,7 @@ services:
       - --hicache-host-memory-mode
       - cache
       - --hicache-ratio
-      - "1.0"
+      - "2.0"
       - --hicache-mem-layout
       - layer_first
       - --hicache-io-backend
@@ -151,11 +151,9 @@ services:
       - --max-running-requests
       - "16"
       - --schedule-policy
-      - hrrn
-      - --enable-priority-scheduling
-      - --disable-priority-preemption
-      - --default-priority-value
-      - "1"
+      - shortest-prefill-first
+      - --prefill-decode-interval
+      - "4"
       - --mem-fraction-static
       - "0.90"
       - --kv-cache-dtype
