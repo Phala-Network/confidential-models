@@ -17,6 +17,7 @@ FILES = {"config.json": b'{"hidden_size": 384}\n', "onnx/model.onnx": b"weights"
 MANIFEST = "".join(f"{hashlib.sha256(FILES[path]).hexdigest()}  {path}\n" for path in sorted(FILES))
 FAKE_CURL = """#!/bin/sh
 # curl ... -o OUT URL: copy SERVE/<path after /resolve/<revision>/> to OUT; fail if absent.
+echo "$*" >> "$SERVE/.options"
 out= url=
 while [ $# -gt 0 ]; do case $1 in -o) out=$2; shift 2;; -*) shift;; *) url=$1; shift;; esac; done
 echo "$url" >> "$SERVE/.requests"
@@ -75,6 +76,10 @@ class Scripts(unittest.TestCase):
         self.assertTrue((self.snapshot / "onnx" / "model.onnx").is_symlink())
         self.assertEqual(self.check().returncode, 0)
         self.assertEqual(len(self.requests()), 2)
+        for options in (self.serve / ".options").read_text().splitlines():
+            for flag in ("--retry 30", "--retry-all-errors", "--retry-delay 5", "--connect-timeout 30",
+                         "--speed-limit 1048576", "--speed-time 120"):
+                self.assertIn(f" {flag} ", f" {options} ")
         again = self.prepare()
         self.assertIn("weights ready", again.stdout)
         self.assertEqual(len(self.requests()), 2)  # nothing downloaded twice

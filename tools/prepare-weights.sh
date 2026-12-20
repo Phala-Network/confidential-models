@@ -10,7 +10,8 @@ if [ "${1-}" = --fetch ]; then
   # One download, run by xargs below: REPOSITORY REVISION MODEL WORK MANIFEST "SHA256 PATH".
   repository=$2 revision=$3 model=$4 work=$5 manifest=$6 sum=${7%% *} file=${7#* }
   tmp=$(mktemp "$work/fetch.XXXXXXXX")
-  curl -fsS --retry 3 --proto =https --proto-redir =https -L -o "$tmp" \
+  curl -fsS --retry 30 --retry-all-errors --retry-delay 5 --connect-timeout 30 \
+    --speed-limit 1048576 --speed-time 120 --proto =https --proto-redir =https -L -o "$tmp" \
     "https://huggingface.co/$repository/resolve/$revision/$file" ||
     { echo "weights prepare: downloading $file from $repository@$revision failed" >&2; exit 1; }
   printf '%s  %s\n' "$sum" "$tmp" | sha256sum --status --check - ||
