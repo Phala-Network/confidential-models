@@ -167,7 +167,9 @@ A pull request's summary lists the compose hash of every app before and after th
 ### Starting with a weight cache
 
 Prepare checks the snapshot's file list, links and revision ref. It reuses existing blobs and checks each download's
-SHA-256 before publishing it. With a complete cache, only the engine entrypoint reads all the files for SHA-256
+SHA-256 before publishing it. Each download retries curl errors up to 30 times with a five-second delay.
+An attempt times out if connecting takes over 30 seconds or throughput stays below 1 MiB/s for 120 seconds.
+With a complete cache, only the engine entrypoint reads all the files for SHA-256
 verification. This happens on every engine start, before it loads any weights.
 
 On an existing DeepSeek disk, prepare also imports links to Dstack's shared blob store into the model's own cache.
