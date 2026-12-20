@@ -63,6 +63,7 @@
   "apps": [
     {
       "kms": "fast-eth",
+      "region": "usw16",
       "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
       "domains": [
         "deepseek-v4-1-flash-1017-a.usw16-fast.phala.com"
@@ -75,6 +76,7 @@
     },
     {
       "kms": "fast-eth",
+      "region": "usw16",
       "app_id": "30758576b6a7a5eb9b749c2a8c4f7448a1a80121",
       "domains": [
         "deepseek-v4-1-flash-1017-b.usw16-fast.phala.com"
