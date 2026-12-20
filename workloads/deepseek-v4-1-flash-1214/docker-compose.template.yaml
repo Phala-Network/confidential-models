@@ -181,8 +181,7 @@ services:
       # r8 requires giving up tier priority scheduling for shortest-prefill-first.
       --schedule-policy, shortest-prefill-first,
       --prefill-decode-interval, "4",
-      --shortest-prefill-aging-factor, "1.0",
-      --chunked-prefill-size, "16384", --max-prefill-tokens, "16384",
+      --shortest-prefill-aging-factor, "1.0", --chunked-prefill-size, "16384", --max-prefill-tokens, "16384",
       --max-running-requests, "64",
       --swa-prefix-tails, "2048",
       --cuda-graph-backend-decode, full,
