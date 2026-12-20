@@ -74,12 +74,12 @@
       {
         "kms": "fast-eth",
         "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
-        "compose_hash": "8afd15aaf368ec45671ad0aa92e3f78bfebf3e9971ba0d1481f13e0718d61206"
+        "compose_hash": "e749630cb6c40a167f753c59606ff6f905dbf94f5849fa02cf82c0412e895f08"
       },
       {
         "kms": "fast-eth",
         "app_id": "9deea9d2cdfd1e759f8f4297325d658c1063eb1c",
-        "compose_hash": "e0168e5916643710594bfd0646ce21c62575fd72842b2016ca392ce9b95b9224"
+        "compose_hash": "95416a85664c1aac4a57f8758c0d4ffa7c071106fc761d65e0eaf0a6fa2457ff"
       }
     ],
     "qwen4-35b-a3b-cohost": [
