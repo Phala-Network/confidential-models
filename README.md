@@ -53,8 +53,8 @@ after capture and a full chunk under load, and qualify approximate replay agains
 
 The `max` profile adds three opt-in groups to `fast-32k` for usw27 b and usw16. Use the b-only
 `transfers`, `decode` and `prefill` profiles to exercise one group at a time. These enable pipelined
-Engram and input transfers, DSPARK decode optimizations, and captured source projections and
-attention respectively. Captured attention is limited to buckets up to 1024 tokens. The default
+Engram and input transfers, DSPARK decode optimizations, and prefill index reuse and captured
+source projections respectively. Attention stays eager in every prefill graph. The default
 profile keeps all three groups off, including combined index reuse and single candidate build.
 
 The `max-replay` profile changes only the bounded replay flag from `max`. Keep scheduler shared-memory

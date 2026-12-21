@@ -350,7 +350,7 @@ class Workloads(unittest.TestCase):
             invalid = dict(name=name, apps=[a["app_id"] for a in workload["apps"]])
             with self.subTest(name=name), self.assertRaises(render.RenderError):
                 render.check_workload(dict(workload, ds_fast_profile=invalid))
-        self.assertEqual(combined["SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS"], "1024")
+        self.assertEqual(combined["SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS"], "0")
         for key in ("SGLANG_ENABLE_SPEC_RELAY_FUSED_GATHER", "SGLANG_OPT_DSV41_DSPARK_POST_FOLD",
                     "SGLANG_DSPARK_ENABLE_PACKED_ACCEPT_SNAPSHOT", "SGLANG_OPT_DSV41_POST_FORWARD_CUDA_GRAPH"):
             self.assertEqual(combined[key], "0")

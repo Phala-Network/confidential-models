@@ -240,8 +240,8 @@ services:
       SGLANG_ENGRAM_PREFAULT_THREADS: "@DS_SWITCH(parallel_prefault)@"
       SGLANG_OPT_DSV41_REUSE_PREFILL_COMBINED_INDICES: "@DS_OPT_IN(prefill)@"
       SGLANG_OPT_DSV41_SINGLE_PREFILL_CANDIDATE_BUILD: "@DS_OPT_IN(prefill)@"
-      # Opt-in groups share settings across both replay modes. The attention limit is in tokens.
-      SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS: "@DS_OPT_IN(attention_tokens)@"
+      # Keep attention at eager graph breaks in every profile.
+      SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS: "0"
       SGLANG_OPT_DSV41_PREFILL_GRAPH_SOURCE_PROJECTIONS: "@DS_OPT_IN(prefill)@"
       SGLANG_OPT_ENGRAM_PRIVATE_PIPELINED_STAGING: "@DS_OPT_IN(transfers)@"
       SGLANG_OPT_H2D_INTS_BY_KERNEL: "@DS_OPT_IN(transfers)@"

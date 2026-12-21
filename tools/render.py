@@ -346,12 +346,9 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
                 raise RenderError(f"{selector} needs {requirement}; {label(app)} matches {len(domains)}")
             return domains[0]
         if kind == "DS_OPT_IN":
-            group = "prefill" if argument == "attention_tokens" else argument
-            if group not in DS_CANARY_GROUPS:
+            if argument not in DS_CANARY_GROUPS:
                 raise RenderError(f"unknown DeepSeek opt-in {argument!r}")
-            if profile not in DS_MAX_PROFILES and profile not in ("timing-max", group):
-                return "0"
-            return "1024" if argument == "attention_tokens" else "1"
+            return "1" if profile in DS_MAX_PROFILES or profile in ("timing-max", argument) else "0"
         if kind == "DS_SWITCH":
             if argument not in DS_SWITCHES:
                 raise RenderError(f"unknown DeepSeek switch {argument!r}")
