@@ -76,7 +76,7 @@
     {
       "kms": "fast-eth",
       "region": "usw16",
-      "prefill_graph_tokens": 8192,
+      "prefill_graph_tokens": 32768,
       "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
       "domains": [
         "deepseek-v4-1-flash-1214-a.usw16-fast.phala.com"
