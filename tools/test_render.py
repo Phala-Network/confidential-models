@@ -345,6 +345,7 @@ class Workloads(unittest.TestCase):
         for switch, env, on, off in (
             ("dual_graph", "SGLANG_ENABLE_LORA_DUAL_GRAPH", "1", "0"),
             ("mhc_mix", "SGLANG_ENABLE_SM103_MHC_MIX", "1", "0"),
+            ("fp8_small_m_w8a16", "SGLANG_ENABLE_FP8_SMALL_M_W8A16", "1", "0"),
             ("early_pdl", "SGLANG_OPT_USE_EARLY_PDL_MHC_POST", "1", "0"),
             ("async_readback", "SGLANG_DSPARK_ENABLE_ASYNC_D2H", "1", "0"),
             ("skip_prefilled_inputs", "SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS", "1", "0"),

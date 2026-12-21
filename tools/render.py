@@ -127,6 +127,7 @@ DS_SWITCHES = {
     "dual_graph": ("1", "0"),
     "lora_v2": ("triton_v2", "triton"),
     "mhc_mix": ("1", "0"),
+    "fp8_small_m_w8a16": ("1", "0"),
     "early_pdl": ("1", "0"),
     "async_readback": ("1", "0"),
     "skip_prefilled_inputs": ("1", "0"),
