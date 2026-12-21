@@ -171,9 +171,11 @@ services:
       --port, "30000",
       --tp-size, "2",
       --ep-size, "2",
+      # Preserve r8's collective choices for both target and DSPARK draft.
+      --boundary-reduction, "rs+rsv",
       --engram-config, '{"placement":"cpu_private"}',
       --model-loader-extra-config, '{"enable_multithread_load":true,"num_threads":12}',
-      --no-enable-decoder-swa-bounded-replay,
+      @DS_REPLAY_FLAG@,
       --mem-fraction-static, "0.75",
       --context-length, "1048576",
       # R4b on usw27 (worst 25-minute replay, 1,201 requests, four TP2 arms):
@@ -187,10 +189,10 @@ services:
       --swa-prefix-tails, "2048",
       --cuda-graph-backend-decode, full,
       # C2: estimated eager overhead 416 ms/pass. R3b short TTFT p10 fell from
-      # 327 to 124 ms with breakable graphs. Cap capture at 8192 tokens to
-      # limit GPU memory usage while retaining the 32768-token prefill chunk.
+      # 327 to 124 ms with breakable graphs. Default to 8192 captured tokens
+      # with full prefill. Check memory under load before promoting 32768.
       --cuda-graph-backend-prefill, @DS_SWITCH(prefill_graph)@,
-      --cuda-graph-max-bs-prefill, "8192",
+      --cuda-graph-max-bs-prefill, "@DS_PREFILL_CEILING@",
       --cuda-graph-max-bs-decode, "64",
       --cuda-graph-bs-decode, "1", "4", "8", "16", "32", "64",
       --speculative-algorithm, DSPARK,
@@ -230,6 +232,7 @@ services:
       SGLANG_OPT_USE_EARLY_PDL_MHC_POST: "@DS_SWITCH(early_pdl)@"
       SGLANG_ENABLE_LORA_DUAL_GRAPH: "@DS_SWITCH(dual_graph)@"
       SGLANG_DSPARK_ENABLE_ASYNC_D2H: "@DS_SWITCH(async_readback)@"
+      SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS: "@DS_SWITCH(skip_prefilled_inputs)@"
       SGLANG_ENGRAM_DROP_PAGE_CACHE: "@DS_SWITCH(engram_cache)@"
       SGLANG_ENGRAM_PREFAULT_THREADS: "@DS_SWITCH(parallel_prefault)@"
       # Image URL download timeout in seconds (SGLang default 3).

@@ -41,13 +41,21 @@ object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. 
 stay in the sealed environment. Each app has its own compose hash.
 
 DeepSeek 1214 uses the unified DeepSeek and Kimi SGLang v1.0.1 image with breakable prefill graphs up to
-8192 tokens. Send client media as HTTPS or data URLs. The engine rejects local paths and file URLs.
+8192 tokens and bounded decoder SWA replay off by default. Send client media as HTTPS or data URLs.
+The engine rejects local paths and file URLs.
 Prometheus metrics remain enabled with per-request timing logs disabled.
+
+For a canary release, set the top-level `ds_fast_profile` object in `workload.json` with a `name` and an
+`apps` list of target app IDs. The profile sets one ceiling and replay mode for the entire target group.
+`fast` enables both 32768-token capture and bounded replay, `fast-32k` raises only the capture ceiling,
+and `fast-replay` enables only replay. Other apps render the default composition. Verify free GPU memory
+after capture and a full chunk under load, and qualify approximate replay against full prefill.
 
 An app can list `disabled_optimizations` in its workload
 entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
 legacy Triton (also disables dual graphs). The other `@DS_SWITCH(NAME)@` settings are `mhc_mix`, `early_pdl`,
-`async_readback`, `engram_cache` and `parallel_prefault`. Rank consensus checking stays enabled in recovery.
+`async_readback`, `skip_prefilled_inputs`, `engram_cache` and `parallel_prefault`. Recovery apps use the default
+ceiling with replay off and must be outside the fast target group. Rank consensus stays enabled.
 Each selection is part of the measured Compose file. Publish and accept recovery releases before rollout.
 
 ## Key management

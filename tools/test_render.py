@@ -291,6 +291,31 @@ class Workloads(unittest.TestCase):
                 for _, _, app_compose, digest in rendered:
                     self.assertEqual(render.compose_hash(app_compose), digest)
 
+    def test_deepseek_fast_profiles(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        target, control = (dict(app, disabled_optimizations=[]) for app in workload["apps"][:2])
+        targets = [target["app_id"]]
+        default = render.render_compose(template, control, weights)
+        self.assertIn('--cuda-graph-max-bs-prefill, "8192"', default)
+        self.assertIn("--no-enable-decoder-swa-bounded-replay", default)
+        for name, ceiling, replay in (("fast", 32768, True), ("fast-32k", 32768, False), ("fast-replay", 8192, True)):
+            with self.subTest(name):
+                profile = dict(name=name, apps=targets)
+                render.check_workload(dict(workload, ds_fast_profile=profile))
+                compose = render.render_compose(template, target, weights, ds_fast_profile=profile)
+                self.assertIn(f'--cuda-graph-max-bs-prefill, "{ceiling}"', compose)
+                self.assertEqual("--enable-decoder-swa-bounded-replay" in compose, replay)
+                self.assertEqual("--no-enable-decoder-swa-bounded-replay" in compose, not replay)
+                self.assertEqual(render.render_compose(template, control, weights, ds_fast_profile=profile), default)
+                with self.assertRaises(render.RenderError):
+                    recovery = dict(target, disabled_optimizations=["prefill_graph"])
+                    render.render_compose(template, recovery, weights, ds_fast_profile=profile)
+
+        for name, apps in (("unknown", targets), ("fast", []), ("fast", targets * 2), ("fast", ["00" * 20])):
+            with self.subTest(name=name, apps=apps), self.assertRaises(render.RenderError):
+                render.check_workload(dict(workload, ds_fast_profile=dict(name=name, apps=apps)))
+
     def test_deepseek_recovery_profiles(self):
         name = "deepseek-v4-1-flash-1214"
         workload, template, _ = render.load_workload(name)
@@ -310,6 +335,7 @@ class Workloads(unittest.TestCase):
         recovery = engine(list(render.DS_SWITCHES))
         self.assertIn("--cuda-graph-backend-prefill, disabled", recovery)
         for profile in (normal, recovery):
+            self.assertIn('--boundary-reduction, "rs+rsv",', profile)
             self.assertIn("--no-allow-local-media-files", profile)
             self.assertNotIn("--enable-request-time-stats-logging", profile)
             self.assertIn("--enable-metrics", profile)
@@ -321,6 +347,7 @@ class Workloads(unittest.TestCase):
             ("mhc_mix", "SGLANG_ENABLE_SM103_MHC_MIX", "1", "0"),
             ("early_pdl", "SGLANG_OPT_USE_EARLY_PDL_MHC_POST", "1", "0"),
             ("async_readback", "SGLANG_DSPARK_ENABLE_ASYNC_D2H", "1", "0"),
+            ("skip_prefilled_inputs", "SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS", "1", "0"),
             ("engram_cache", "SGLANG_ENGRAM_DROP_PAGE_CACHE", "auto", "always"),
             ("parallel_prefault", "SGLANG_ENGRAM_PREFAULT_THREADS", "4", "1"),
         ):
