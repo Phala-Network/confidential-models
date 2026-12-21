@@ -152,16 +152,18 @@ services:
       - "16"
       - --schedule-policy
       - shortest-prefill-first
+      - --shortest-prefill-aging-factor
+      - "0.25"
       - --prefill-decode-interval
-      - "4"
+      - "2"
       - --mem-fraction-static
-      - "0.90"
+      - "0.92"
       - --kv-cache-dtype
       - fp8_e4m3
       - --page-size
       - "64"
       - --mamba-full-memory-ratio
-      - "0.20"
+      - "0.17"
       - --mamba-ssm-dtype
       - float32
       - --mamba-radix-cache-strategy
