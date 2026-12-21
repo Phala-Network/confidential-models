@@ -51,6 +51,10 @@ For a canary release, set the top-level `ds_fast_profile` object in `workload.js
 and `fast-replay` enables only replay. Other apps render the default composition. Verify free GPU memory
 after capture and a full chunk under load, and qualify approximate replay against full prefill.
 
+The diagnostic profile `timing-32k` adds prefill graph timing to `fast-32k` on usw27 b only. Keep
+routes 444 and 445 inactive throughout the diagnostic. Restore a serving profile and verify timing is
+off before admitting user traffic. All serving and recovery profiles explicitly disable timing.
+
 An app can list `disabled_optimizations` in its workload
 entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
 legacy Triton (also disables dual graphs). Disable `fp8_small_m_w8a16` to keep the W8A8 backend for

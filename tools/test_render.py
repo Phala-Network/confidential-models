@@ -316,6 +316,24 @@ class Workloads(unittest.TestCase):
             with self.subTest(name=name, apps=apps), self.assertRaises(render.RenderError):
                 render.check_workload(dict(workload, ds_fast_profile=dict(name=name, apps=apps)))
 
+    def test_deepseek_timing_is_restricted_to_usw27_b(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        target = next(app for app in workload["apps"] if app["app_id"] == render.DS_TIMING_APP)
+        target = dict(target, disabled_optimizations=[])
+        profile = dict(name="timing-32k", apps=[target["app_id"]])
+        render.check_workload(dict(workload, ds_fast_profile=profile))
+        timing = render.render_compose(template, target, weights, ds_fast_profile=profile)
+        fast = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="fast-32k"))
+        flag = 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "0"'
+        self.assertIn(flag, fast)
+        self.assertEqual(timing, fast.replace(flag, 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "1"'))
+        for app in workload["apps"]:
+            if app["app_id"] != target["app_id"]:
+                with self.assertRaises(render.RenderError):
+                    invalid = dict(profile, apps=[app["app_id"]])
+                    render.check_workload(dict(workload, ds_fast_profile=invalid))
+
     def test_deepseek_recovery_profiles(self):
         name = "deepseek-v4-1-flash-1214"
         workload, template, _ = render.load_workload(name)
