@@ -35,7 +35,9 @@ one compose hash. In `workload.json`:
 
 The template's placeholders include `@DOMAIN@` (the app's one domain), `@DOMAIN(LABEL)@` (the unique domain
 with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@REGION@` set
-`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@LOKI_SOURCE_ID@` or
+`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@PREFILL_GRAPH_TOKENS@`
+set `prefill_graph_tokens` to the integer 8192 or 32768 for the SGLang prefill CUDA graph capture ceiling.
+Apps using `@LOKI_SOURCE_ID@` or
 `@LOKI_CVM_NAME@` set their own `loki`
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
@@ -106,6 +108,11 @@ A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
 `release.yml` is started by hand on `main`; it tags the commit and starts `release-publish.yml` on the tag, which
 renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
 release deploys nothing.
+
+To preapprove two configurations of one app, publish a release from each reviewed configuration before
+deployment. Each tag has one asset pair per app ID. Change only the selected app setting and its expected
+hash between releases. Check that all other app hashes agree. Accept both tags together and approve both
+hashes for the app before selecting the release tag to deploy.
 
 A signature shows that a release was published. Whether it still stands is in `accepted-releases.json`: adding a
 release accepts it, removing one revokes it. The file (`accepted-releases/v1`) carries each accepted release's apps

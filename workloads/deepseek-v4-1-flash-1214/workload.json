@@ -64,6 +64,7 @@
     {
       "kms": "phala",
       "region": "usw16",
+      "prefill_graph_tokens": 8192,
       "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
       "domains": ["deepseek-v4-1-flash-1214-test.usw16.phala.com"],
       "gateway_domain": "dstack-pha1-usw2.phala.network",
@@ -75,6 +76,7 @@
     {
       "kms": "fast-eth",
       "region": "usw16",
+      "prefill_graph_tokens": 8192,
       "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
       "domains": [
         "deepseek-v4-1-flash-1214-a.usw16-fast.phala.com"
@@ -88,6 +90,7 @@
     {
       "kms": "fast-eth",
       "region": "usw27",
+      "prefill_graph_tokens": 8192,
       "app_id": "9cf58b93a073030303b50de444769ad216759ae0",
       "domains": [
         "deepseek-v4-1-flash-1214-a.usw27-fast.phala.com"
@@ -104,6 +107,7 @@
     {
       "kms": "fast-eth",
       "region": "usw27",
+      "prefill_graph_tokens": 32768,
       "app_id": "013bae645e55def970b601a4d940706a023fd03e",
       "domains": [
         "deepseek-v4-1-flash-1214-b.usw27-fast.phala.com"

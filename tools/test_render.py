@@ -98,6 +98,15 @@ class Placeholders(unittest.TestCase):
         with self.assertRaisesRegex(render.RenderError, "valid region"):
             render.render_compose("@REGION@", dict(app, region="usw16\nextra: value"))
 
+    def test_prefill_graph_capture_ceiling_is_an_app_setting(self):
+        template = '--cuda-graph-max-bs-prefill, "@PREFILL_GRAPH_TOKENS@"'
+        for tokens in (8192, 32768):
+            app = dict(APP, prefill_graph_tokens=tokens)
+            self.assertEqual(render.render_compose(template, app), f'--cuda-graph-max-bs-prefill, "{tokens}"')
+        for app in [APP] + [dict(APP, prefill_graph_tokens=value) for value in (True, 8192.0, "8192", 65536)]:
+            with self.subTest(app), self.assertRaisesRegex(render.RenderError, "8192 or 32768"):
+                render.render_compose(template, app)
+
     def test_domain_needs_exactly_one(self):
         for domains in ([], ["a.example.com", "b.example.com"]):
             with self.subTest(domains), self.assertRaisesRegex(render.RenderError, "exactly one domain"):
