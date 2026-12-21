@@ -299,32 +299,80 @@ class Workloads(unittest.TestCase):
         default = render.render_compose(template, control, weights)
         self.assertIn('--cuda-graph-max-bs-prefill, "8192"', default)
         self.assertIn("--no-enable-decoder-swa-bounded-replay", default)
-        for name, ceiling, replay in (("fast", 32768, True), ("fast-32k", 32768, False), ("fast-replay", 8192, True)):
-            with self.subTest(name):
-                profile = dict(name=name, apps=targets)
-                render.check_workload(dict(workload, ds_fast_profile=profile))
-                compose = render.render_compose(template, target, weights, ds_fast_profile=profile)
-                self.assertIn(f'--cuda-graph-max-bs-prefill, "{ceiling}"', compose)
-                self.assertEqual("--enable-decoder-swa-bounded-replay" in compose, replay)
-                self.assertEqual("--no-enable-decoder-swa-bounded-replay" in compose, not replay)
-                self.assertEqual(render.render_compose(template, control, weights, ds_fast_profile=profile), default)
-                with self.assertRaises(render.RenderError):
-                    recovery = dict(target, disabled_optimizations=["prefill_graph"])
-                    render.render_compose(template, recovery, weights, ds_fast_profile=profile)
+        profile = dict(name="fast-32k", apps=targets)
+        render.check_workload(dict(workload, ds_fast_profile=profile))
+        compose = render.render_compose(template, target, weights, ds_fast_profile=profile)
+        self.assertIn('--cuda-graph-max-bs-prefill, "32768"', compose)
+        self.assertIn("--no-enable-decoder-swa-bounded-replay", compose)
+        self.assertEqual(render.render_compose(template, control, weights, ds_fast_profile=profile), default)
+        with self.assertRaises(render.RenderError):
+            recovery = dict(target, disabled_optimizations=["prefill_graph"])
+            render.render_compose(template, recovery, weights, ds_fast_profile=profile)
 
-        for name, apps in (("unknown", targets), ("fast", []), ("fast", targets * 2), ("fast", ["00" * 20])):
+        for name, apps in (("fast", targets), ("fast-replay", targets), ("fast-32k", []),
+                           ("fast-32k", targets * 2), ("fast-32k", ["00" * 20])):
             with self.subTest(name=name, apps=apps), self.assertRaises(render.RenderError):
                 render.check_workload(dict(workload, ds_fast_profile=dict(name=name, apps=apps)))
+
+    def test_deepseek_max_combines_disjoint_canary_groups(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        app = next(a for a in workload["apps"] if a["app_id"] == render.DS_TIMING_APP)
+        app = dict(app, disabled_optimizations=[])
+
+        def settings(name):
+            profile = dict(name=name, apps=[app["app_id"]])
+            render.check_workload(dict(workload, ds_fast_profile=profile))
+            compose = render.render_compose(template, app, weights, ds_fast_profile=profile)
+            return dict(re.findall(r'^      (SGLANG_\w+): "([^"\n]+)"$', compose, re.M))
+
+        baseline = settings("fast-32k")
+        for key in ("SGLANG_OPT_DSV41_REUSE_PREFILL_COMBINED_INDICES",
+                    "SGLANG_OPT_DSV41_SINGLE_PREFILL_CANDIDATE_BUILD"):
+            self.assertEqual(baseline[key], "0")
+            self.assertEqual(settings("prefill")[key], "1")
+        combined = baseline.copy()
+        for name in render.DS_CANARY_GROUPS:
+            changes = settings(name).items() - baseline.items()
+            self.assertTrue(changes)
+            for key, value in changes:
+                self.assertEqual(combined[key], "0")
+                combined[key] = value
+        self.assertEqual(combined, settings("max"))
+        self.assertEqual(combined["SGLANG_OPT_DSV41_BLOCKWISE_REJECTION"], "0")
+        self.assertEqual(combined["SGLANG_OPT_SCHEDULER_SHM_SYNC"], "0")
+        self.assertEqual(settings("decode").items() - baseline.items(), {
+            ("SGLANG_OPT_DSV41_DSPARK_PREPARE_INPUTS_ONCE", "1"),
+            ("SGLANG_OPT_DSV41_DSPARK_MID_FOLD", "1"),
+            ("SGLANG_OPT_CUDA_GRAPH_FILL_FAST_PATH", "1"),
+        })
+        for name in (*render.DS_MAX_PROFILES, *render.DS_CANARY_GROUPS):
+            invalid = dict(name=name, apps=[a["app_id"] for a in workload["apps"]])
+            with self.subTest(name=name), self.assertRaises(render.RenderError):
+                render.check_workload(dict(workload, ds_fast_profile=invalid))
+        self.assertEqual(combined["SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS"], "1024")
+        for key in ("SGLANG_ENABLE_SPEC_RELAY_FUSED_GATHER", "SGLANG_OPT_DSV41_DSPARK_POST_FOLD",
+                    "SGLANG_DSPARK_ENABLE_PACKED_ACCEPT_SNAPSHOT", "SGLANG_OPT_DSV41_POST_FORWARD_CUDA_GRAPH"):
+            self.assertEqual(combined[key], "0")
+        profile = dict(name="max", apps=sorted(render.DS_MAX_APPS))
+        for target in workload["apps"]:
+            target = dict(target, disabled_optimizations=[])
+            off = render.render_compose(template, target, weights, ds_fast_profile=profile)
+            on = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="max-replay"))
+            if target["app_id"] in render.DS_MAX_APPS:
+                self.assertIn("--no-enable-decoder-swa-bounded-replay", off)
+                off = off.replace("--no-enable-decoder-swa-bounded-replay", "--enable-decoder-swa-bounded-replay")
+            self.assertEqual(on, off)
 
     def test_deepseek_timing_is_restricted_to_usw27_b(self):
         workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
         weights = render.load_weights(workload)
         target = next(app for app in workload["apps"] if app["app_id"] == render.DS_TIMING_APP)
         target = dict(target, disabled_optimizations=[])
-        profile = dict(name="timing-32k", apps=[target["app_id"]])
+        profile = dict(name="timing-max", apps=[target["app_id"]])
         render.check_workload(dict(workload, ds_fast_profile=profile))
         timing = render.render_compose(template, target, weights, ds_fast_profile=profile)
-        fast = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="fast-32k"))
+        fast = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="max"))
         flag = 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "0"'
         self.assertIn(flag, fast)
         self.assertEqual(timing, fast.replace(flag, 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "1"'))

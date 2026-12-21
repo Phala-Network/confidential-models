@@ -21,6 +21,7 @@ the same for every app; the placeholders are
     @DS_PREFILL_CEILING@     prefill capture limit in tokens for the selected DeepSeek profile
     @DS_REPLAY_FLAG@         explicit decoder SWA bounded replay setting for that profile
     @DS_PREFILL_TIMING@      graph timing for the isolated usw27 b diagnostic only
+    @DS_OPT_IN(GROUP)@       opt-in settings for max and single-group canaries
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
@@ -93,7 +94,7 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|DS_SWITCH|DS_PREFILL_CEILING|DS_REPLAY_FLAG|DS_PREFILL_TIMING|"
+PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|DS_SWITCH|DS_OPT_IN|DS_PREFILL_CEILING|DS_REPLAY_FLAG|DS_PREFILL_TIMING|"
                          r"GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
                          r"WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)(?:\(([A-Za-z0-9_.-]+)\))?@")
 BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
@@ -116,13 +117,18 @@ WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
 APP_KEYS = {"app_id", "kms", "domains"}
 APP_OPTIONAL_KEYS = {"gateway_domain", "region", "disabled_optimizations", "app_compose", "loki"}
 DS_TIMING_APP = "013bae645e55def970b601a4d940706a023fd03e"  # usw27 b, routes 444/445 inactive
+DS_MAX_PROFILES = {"max", "max-replay"}
+DS_MAX_APPS = {DS_TIMING_APP, "b8a4e3ed9324782a1327184c47049609ba4a6cd6"}  # b and usw16
+DS_CANARY_GROUPS = ("transfers", "decode", "prefill")
+DS_B_ONLY = {"timing-max", *DS_CANARY_GROUPS}
 # One capture ceiling and replay setting for all apps selected by a release.
 DS_PROFILES = {
     "normal-8k": (8192, False),
-    "fast": (32768, True),
     "fast-32k": (32768, False),
-    "fast-replay": (8192, True),
-    "timing-32k": (32768, False),
+    "timing-max": (32768, False),
+    "max": (32768, False),
+    "max-replay": (32768, True),
+    **{name: (32768, False) for name in DS_CANARY_GROUPS},
 }
 # Each pair gives the enabled and recovery values for the measured template.
 DS_SWITCHES = {
@@ -304,8 +310,12 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
         if disabled or "@DS_PREFILL_CEILING@" not in template or "@DS_REPLAY_FLAG@" not in template:
             raise RenderError(f"{label(app)}: fast profiles require both DS flags and no disabled optimizations")
         profile = ds_fast_profile["name"]
-        if profile == "timing-32k" and (app["app_id"] != DS_TIMING_APP or "@DS_PREFILL_TIMING@" not in template):
-            raise RenderError("timing-32k requires the usw27 b diagnostic template setting")
+        if profile in DS_B_ONLY and app["app_id"] != DS_TIMING_APP:
+            raise RenderError(f"{profile} is restricted to usw27 b")
+        if profile in DS_MAX_PROFILES and app["app_id"] not in DS_MAX_APPS:
+            raise RenderError("max profiles are restricted to usw27 b and usw16")
+        if profile == "timing-max" and "@DS_PREFILL_TIMING@" not in template:
+            raise RenderError("missing prefill timing setting")
     ceiling, replay = DS_PROFILES[profile]
     if (not isinstance(disabled, list) or any(not isinstance(name, str) or name not in DS_SWITCHES for name in disabled)
             or len(set(disabled)) != len(disabled)):
@@ -335,6 +345,13 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
             if len(domains) != 1:
                 raise RenderError(f"{selector} needs {requirement}; {label(app)} matches {len(domains)}")
             return domains[0]
+        if kind == "DS_OPT_IN":
+            group = "prefill" if argument == "attention_tokens" else argument
+            if group not in DS_CANARY_GROUPS:
+                raise RenderError(f"unknown DeepSeek opt-in {argument!r}")
+            if profile not in DS_MAX_PROFILES and profile not in ("timing-max", group):
+                return "0"
+            return "1024" if argument == "attention_tokens" else "1"
         if kind == "DS_SWITCH":
             if argument not in DS_SWITCHES:
                 raise RenderError(f"unknown DeepSeek switch {argument!r}")
@@ -348,7 +365,7 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
         if kind == "DS_PREFILL_CEILING":
             return str(ceiling)
         if kind == "DS_PREFILL_TIMING":
-            return "1" if profile == "timing-32k" else "0"
+            return "1" if profile == "timing-max" else "0"
         if kind == "DS_REPLAY_FLAG":
             return "--enable-decoder-swa-bounded-replay" if replay else "--no-enable-decoder-swa-bounded-replay"
         if kind.startswith("LOKI_"):
@@ -481,13 +498,15 @@ def check_workload(workload):
         if not isinstance(profile, dict) or set(profile) != {"name", "apps"}:
             raise RenderError("ds_fast_profile requires name and apps")
         if not isinstance(profile["name"], str) or profile["name"] not in DS_PROFILES.keys() - {"normal-8k"}:
-            raise RenderError("ds_fast_profile must name fast, fast-32k, fast-replay or timing-32k")
+            raise RenderError("unknown ds_fast_profile name")
         targets = profile["apps"]
-        if profile["name"] == "timing-32k" and targets != [DS_TIMING_APP]:
-            raise RenderError("timing-32k is restricted to usw27 b")
+        if profile["name"] in DS_B_ONLY and targets != [DS_TIMING_APP]:
+            raise RenderError(f"{profile['name']} is restricted to usw27 b")
         if (not isinstance(targets, list) or not targets or not all(isinstance(t, str) for t in targets)
                 or len(set(targets)) != len(targets) or not set(targets) <= seen):
             raise RenderError("ds_fast_profile apps must be distinct app IDs in this workload")
+        if profile["name"] in DS_MAX_PROFILES and not set(targets) <= DS_MAX_APPS:
+            raise RenderError("max profiles are restricted to usw27 b and usw16")
 
 
 def merged_app_compose(workload, app):
