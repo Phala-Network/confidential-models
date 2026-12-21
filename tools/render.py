@@ -132,6 +132,7 @@ DS_SWITCHES = {
     "async_readback": ("1", "0"),
     "skip_prefilled_inputs": ("1", "0"),
     "engram_cache": ("auto", "always"),
+    "engram_native_staging": ("1", "0"),
     "parallel_prefault": ("4", "1"),
 }
 LOKI_FIELDS = {

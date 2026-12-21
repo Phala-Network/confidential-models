@@ -235,6 +235,7 @@ services:
       SGLANG_DSPARK_ENABLE_ASYNC_D2H: "@DS_SWITCH(async_readback)@"
       SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS: "@DS_SWITCH(skip_prefilled_inputs)@"
       SGLANG_ENGRAM_DROP_PAGE_CACHE: "@DS_SWITCH(engram_cache)@"
+      SGLANG_OPT_ENGRAM_PRIVATE_NATIVE_STAGING: "@DS_SWITCH(engram_native_staging)@"
       SGLANG_ENGRAM_PREFAULT_THREADS: "@DS_SWITCH(parallel_prefault)@"
       # Image URL download timeout in seconds (SGLang default 3).
       REQUEST_TIMEOUT: "10"

@@ -350,6 +350,7 @@ class Workloads(unittest.TestCase):
             ("async_readback", "SGLANG_DSPARK_ENABLE_ASYNC_D2H", "1", "0"),
             ("skip_prefilled_inputs", "SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS", "1", "0"),
             ("engram_cache", "SGLANG_ENGRAM_DROP_PAGE_CACHE", "auto", "always"),
+            ("engram_native_staging", "SGLANG_OPT_ENGRAM_PRIVATE_NATIVE_STAGING", "1", "0"),
             ("parallel_prefault", "SGLANG_ENGRAM_PREFAULT_THREADS", "4", "1"),
         ):
             with self.subTest(switch):

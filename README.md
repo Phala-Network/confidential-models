@@ -55,8 +55,9 @@ An app can list `disabled_optimizations` in its workload
 entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
 legacy Triton (also disables dual graphs). Disable `fp8_small_m_w8a16` to keep the W8A8 backend for
 small batches. The other `@DS_SWITCH(NAME)@` settings are `mhc_mix`, `early_pdl`,
-`async_readback`, `skip_prefilled_inputs`, `engram_cache` and `parallel_prefault`. Recovery apps use the default
-ceiling with replay off and must be outside the fast target group. Rank consensus stays enabled.
+`async_readback`, `skip_prefilled_inputs`, `engram_cache`, `engram_native_staging` and `parallel_prefault`.
+Recovery apps use the default ceiling with replay off and must be outside the fast target group.
+Rank consensus stays enabled.
 Each selection is part of the measured Compose file. Publish and accept recovery releases before rollout.
 
 ## Key management
