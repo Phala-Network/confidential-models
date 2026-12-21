@@ -35,14 +35,16 @@ one compose hash. In `workload.json`:
 
 The template's placeholders include `@DOMAIN@` (the app's one domain), `@DOMAIN(LABEL)@` (the unique domain
 with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@REGION@` set
-`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@PREFILL_GRAPH_FLAGS@`
-set `prefill_graph_tokens` to the integer 8192 or 32768 for the SGLang prefill CUDA graph capture ceiling.
-Apps using `@LOKI_SOURCE_ID@` or
+`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@LOKI_SOURCE_ID@` or
 `@LOKI_CVM_NAME@` set their own `loki`
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
 
-DeepSeek 1214 enables all optimizations by default. An app can list `disabled_optimizations` in its workload
+DeepSeek 1214 uses the unified DeepSeek and Kimi SGLang v1.0.1 image with breakable prefill graphs up to
+8192 tokens. Send client media as HTTPS or data URLs. The engine rejects local paths and file URLs.
+Prometheus metrics remain enabled with per-request timing logs disabled.
+
+An app can list `disabled_optimizations` in its workload
 entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
 legacy Triton (also disables dual graphs). The other `@DS_SWITCH(NAME)@` settings are `mhc_mix`, `early_pdl`,
 `async_readback`, `engram_cache` and `parallel_prefault`. Rank consensus checking stays enabled in recovery.
@@ -114,11 +116,6 @@ A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
 `release.yml` is started by hand on `main`; it tags the commit and starts `release-publish.yml` on the tag, which
 renders, signs the assets with its own identity (`release-publish.yml@refs/tags/<tag>`) and publishes. Publishing a
 release deploys nothing.
-
-To preapprove two configurations of one app, publish a release from each reviewed configuration before
-deployment. Each tag has one asset pair per app ID. Change only the selected app setting and its expected
-hash between releases. Check that all other app hashes agree. Accept both tags together and approve both
-hashes for the app before selecting the release tag to deploy.
 
 A signature shows that a release was published. Whether it still stands is in `accepted-releases.json`: adding a
 release accepts it, removing one revokes it. The file (`accepted-releases/v1`) carries each accepted release's apps

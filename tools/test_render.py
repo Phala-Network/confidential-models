@@ -98,18 +98,6 @@ class Placeholders(unittest.TestCase):
         with self.assertRaisesRegex(render.RenderError, "valid region"):
             render.render_compose("@REGION@", dict(app, region="usw16\nextra: value"))
 
-    def test_prefill_graph_capture_ceiling_is_an_app_setting(self):
-        template = "@PREFILL_GRAPH_FLAGS@"
-        for tokens in (8192, 32768):
-            app = dict(APP, prefill_graph_tokens=tokens)
-            self.assertEqual(render.render_compose(template, app),
-                             f'--cuda-graph-backend-prefill, breakable, --cuda-graph-max-bs-prefill, "{tokens}"')
-            app["disabled_optimizations"] = ["prefill_graph"]
-            self.assertEqual(render.render_compose(template, app), "--cuda-graph-backend-prefill, disabled")
-        for app in [APP] + [dict(APP, prefill_graph_tokens=value) for value in (True, 8192.0, "8192", 65536)]:
-            with self.subTest(app), self.assertRaisesRegex(render.RenderError, "8192 or 32768"):
-                render.render_compose(template, app)
-
     def test_deepseek_switches_fail_closed_on_typos_and_invalid_overrides(self):
         template = "@DS_SWITCH(dual_graph)@"
         for names in (None, "dual_graph", [False], ["typo"], ["dual_graph"] * 2, ["early_pdl"]):
@@ -314,14 +302,17 @@ class Workloads(unittest.TestCase):
             return render.service_blocks(compose)["sglang-dsv41"]
 
         normal = engine([])
-        variants = {key: engine([key]) for key in render.DS_OPTIMIZATIONS}
+        variants = {key: engine([key]) for key in render.DS_SWITCHES}
         self.assertEqual(len(set(variants.values()) | {normal}), len(variants) + 1)
         self.assertIn("--lora-backend, triton_v2,", variants["dual_graph"])
         self.assertIn("--lora-backend, triton,", variants["lora_v2"])
         self.assertIn('SGLANG_ENABLE_LORA_DUAL_GRAPH: "0"', variants["lora_v2"])
-        recovery = engine(list(render.DS_OPTIMIZATIONS))
+        recovery = engine(list(render.DS_SWITCHES))
         self.assertIn("--cuda-graph-backend-prefill, disabled", recovery)
-        self.assertNotIn("--cuda-graph-max-bs-prefill", recovery)
+        for profile in (normal, recovery):
+            self.assertIn("--no-allow-local-media-files", profile)
+            self.assertNotIn("--enable-request-time-stats-logging", profile)
+            self.assertIn("--enable-metrics", profile)
         self.assertIn("--lora-backend, triton,", recovery)
         self.assertIn('--no-enable-decoder-swa-bounded-replay', recovery)
         self.assertIn('SGLANG_ENABLE_RANK_CONSENSUS_CHECKER: "1"', recovery)

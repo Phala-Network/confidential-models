@@ -6,8 +6,7 @@
 x-domain-dsv41: &domain-dsv41 "@DOMAIN@"
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-@DOMAIN@.pem
 
-# TODO: Pin the published DS image and regenerate the 1214 compose hashes.
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-deepseek-v4.1-r1@sha256:TODO
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r1@sha256:TODO
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
@@ -188,22 +187,23 @@ services:
       --swa-prefix-tails, "2048",
       --cuda-graph-backend-decode, full,
       # C2: estimated eager overhead 416 ms/pass. R3b short TTFT p10 fell from
-      # 327 to 124 ms with breakable graphs. C5 projects 52.7 tok/s/user eager,
-      # 82.6 at 8K and 96.9 at 32K assuming 120 ms per captured pass.
-      @PREFILL_GRAPH_FLAGS@,
+      # 327 to 124 ms with breakable graphs. Cap capture at 8192 tokens to
+      # limit GPU memory usage while retaining the 32768-token prefill chunk.
+      --cuda-graph-backend-prefill, @DS_SWITCH(prefill_graph)@,
+      --cuda-graph-max-bs-prefill, "8192",
       --cuda-graph-max-bs-decode, "64",
       --cuda-graph-bs-decode, "1", "4", "8", "16", "32", "64",
       --speculative-algorithm, DSPARK,
       --speculative-dspark-block-size, "5",
       --tokenizer-worker-num, "4",
       --enable-dynamic-batch-tokenizer,
-      --enable-request-time-stats-logging,
       --reasoning-parser, auto,
       --tool-call-parser, auto,
       --default-chat-template-kwargs, "{\"thinking\": true}",
       --enable-strict-thinking,
       --stream-response-default-include-usage,
       --limit-mm-data-per-request, "{\"image\": 512}",
+      --no-allow-local-media-files,
       --media-url-max-file-size-mb, "32",
       --enable-lora,
       --lora-backend, @DS_SWITCH(lora_v2)@,
@@ -229,7 +229,6 @@ services:
       SGLANG_ENABLE_SM103_MHC_MIX: "@DS_SWITCH(mhc_mix)@"
       SGLANG_OPT_USE_EARLY_PDL_MHC_POST: "@DS_SWITCH(early_pdl)@"
       SGLANG_ENABLE_LORA_DUAL_GRAPH: "@DS_SWITCH(dual_graph)@"
-      # TODO: Confirm the DSPARK and Engram environment names against the pinned build.
       SGLANG_DSPARK_ENABLE_ASYNC_D2H: "@DS_SWITCH(async_readback)@"
       SGLANG_ENGRAM_DROP_PAGE_CACHE: "@DS_SWITCH(engram_cache)@"
       SGLANG_ENGRAM_PREFAULT_THREADS: "@DS_SWITCH(parallel_prefault)@"
