@@ -17,7 +17,8 @@ the same for every app; the placeholders are
     @DOMAIN@                 the app's domain (an app with this placeholder has exactly one in `domains`)
     @DOMAIN(LABEL)@          the app's domain whose first DNS label is LABEL, which must match exactly once
     @REGION@                 the app's CVM region, independent of its gateway
-    @PREFILL_GRAPH_TOKENS@   the app's prefill CUDA graph capture ceiling in tokens
+    @PREFILL_GRAPH_FLAGS@    the app's prefill CUDA graph backend and capture ceiling
+    @DS_SWITCH(NAME)@        a DeepSeek optimization, enabled unless the app disables it
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
@@ -90,7 +91,7 @@ CLOUD_OMITTED_IF_EMPTY = ("default_gateway_domain", "key_provider_id", "pre_laun
 CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "requirements", "snapshotter",
                          "storage_discard", "swap_size", "verity_volumes")
 
-PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|PREFILL_GRAPH_TOKENS|GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
+PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|PREFILL_GRAPH_FLAGS|DS_SWITCH|GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
                          r"WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)(?:\(([A-Za-z0-9_.-]+)\))?@")
 BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
@@ -110,7 +111,18 @@ PERSISTENT_MOUNT = re.compile(r"(/var/volatile/dstack/persistent[^\s:\"',\]]*):(
 WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
                    "import-shared-blobs": "import-shared-blobs.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
-APP_OPTIONAL_KEYS = {"gateway_domain", "region", "prefill_graph_tokens", "app_compose", "loki"}
+APP_OPTIONAL_KEYS = {"gateway_domain", "region", "prefill_graph_tokens", "disabled_optimizations", "app_compose", "loki"}
+# Each pair gives the enabled and recovery values for the measured template.
+DS_SWITCHES = {
+    "dual_graph": ("1", "0"),
+    "lora_v2": ("triton_v2", "triton"),
+    "mhc_mix": ("1", "0"),
+    "early_pdl": ("1", "0"),
+    "async_readback": ("1", "0"),
+    "engram_cache": ("auto", "always"),
+    "parallel_prefault": ("4", "1"),
+}
+DS_OPTIMIZATIONS = ("prefill_graph", *DS_SWITCHES)
 LOKI_FIELDS = {
     "source_id": re.compile(r"[0-9a-f]{32}"),
     "cvm_name": re.compile(r"[a-z0-9][a-z0-9-]{0,62}"),
@@ -271,6 +283,14 @@ def render_compose(template, app, weights=None, root=ROOT):
     {name: {repository, revision, digest, text}} from workload.json and its manifests."""
     weights = weights or {}
     template = expand_blocks(template, weights, root)
+    disabled = app.get("disabled_optimizations", [])
+    if (not isinstance(disabled, list) or any(name not in DS_OPTIMIZATIONS for name in disabled)
+            or len(set(disabled)) != len(disabled)):
+        raise RenderError(f"{label(app)}: disabled_optimizations must be distinct names from {DS_OPTIMIZATIONS}")
+    for name in disabled:
+        marker = "@PREFILL_GRAPH_FLAGS@" if name == "prefill_graph" else f"@DS_SWITCH({name})@"
+        if marker not in template:
+            raise RenderError(f"{label(app)}: disabled optimization {name} is absent from the template")
 
     def plain(match):
         kind, argument = match.groups()
@@ -293,6 +313,14 @@ def render_compose(template, app, weights=None, root=ROOT):
             if len(domains) != 1:
                 raise RenderError(f"{selector} needs {requirement}; {label(app)} matches {len(domains)}")
             return domains[0]
+        if kind == "DS_SWITCH":
+            if argument not in DS_SWITCHES:
+                raise RenderError(f"unknown DeepSeek switch {argument!r}")
+            enabled, recovery = DS_SWITCHES[argument]
+            # The dual graph requires the v2 backend.
+            if argument == "dual_graph" and "lora_v2" in disabled:
+                return recovery
+            return recovery if argument in disabled else enabled
         if argument:
             raise RenderError(f"{match.group(0)} takes no argument")
         if kind.startswith("LOKI_"):
@@ -307,11 +335,13 @@ def render_compose(template, app, weights=None, root=ROOT):
             if not isinstance(region, str) or not re.fullmatch(r"[a-z]+[0-9]+", region):
                 raise RenderError(f"@REGION@ needs a valid region for {label(app)}")
             return region
-        if kind == "PREFILL_GRAPH_TOKENS":
+        if kind == "PREFILL_GRAPH_FLAGS":
             tokens = app.get("prefill_graph_tokens")
             if type(tokens) is not int or tokens not in (8192, 32768):
-                raise RenderError(f"@PREFILL_GRAPH_TOKENS@ needs 8192 or 32768 for {label(app)}")
-            return str(tokens)
+                raise RenderError(f"@PREFILL_GRAPH_FLAGS@ needs 8192 or 32768 for {label(app)}")
+            if "prefill_graph" in disabled:
+                return "--cuda-graph-backend-prefill, disabled"
+            return f'--cuda-graph-backend-prefill, breakable, --cuda-graph-max-bs-prefill, "{tokens}"'
         value = app.get("gateway_domain")
         if not value:
             raise RenderError(f"{match.group(0)} needs the app's gateway_domain, which {label(app)} does not have")

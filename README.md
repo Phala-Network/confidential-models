@@ -35,12 +35,18 @@ one compose hash. In `workload.json`:
 
 The template's placeholders include `@DOMAIN@` (the app's one domain), `@DOMAIN(LABEL)@` (the unique domain
 with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. Apps using `@REGION@` set
-`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@PREFILL_GRAPH_TOKENS@`
+`region` to their CVM location (lowercase letters followed by digits, e.g. `usw27`). Apps using `@PREFILL_GRAPH_FLAGS@`
 set `prefill_graph_tokens` to the integer 8192 or 32768 for the SGLang prefill CUDA graph capture ceiling.
 Apps using `@LOKI_SOURCE_ID@` or
 `@LOKI_CVM_NAME@` set their own `loki`
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
+
+DeepSeek 1214 enables all optimizations by default. An app can list `disabled_optimizations` in its workload
+entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
+legacy Triton (also disables dual graphs). The other `@DS_SWITCH(NAME)@` settings are `mhc_mix`, `early_pdl`,
+`async_readback`, `engram_cache` and `parallel_prefault`. Rank consensus checking stays enabled in recovery.
+Each selection is part of the measured Compose file. Publish and accept recovery releases before rollout.
 
 ## Key management
 
