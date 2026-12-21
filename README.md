@@ -58,9 +58,9 @@ source projections respectively. Attention stays eager in every prefill graph. T
 profile keeps all three groups off, including combined index reuse and single candidate build.
 
 The `max-replay` profile changes only the bounded replay flag from `max`. Keep scheduler shared-memory
-sync, blockwise rejection and the four greedy-only decode paths disabled in every profile. Qualify replay on
-drained usw27 b with two max controls and one max-replay collection using the attested files.
-Require a passing GPU gate and operator review of the prompt logprob shift before traffic.
+sync, blockwise rejection and the four greedy-only decode paths disabled in every profile. Keep bounded
+replay off for this release. Qualify it separately on a test CVM using two max controls and one
+max-replay collection. Keep the native generation and tokenization endpoints private.
 
 The diagnostic profile `timing-max` adds prefill graph timing to `max` on usw27 b only. Keep
 routes 444 and 445 inactive throughout the diagnostic. Restore a serving profile and verify timing is
