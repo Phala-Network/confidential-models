@@ -149,11 +149,5 @@
         "storage_fs": "ext4"
       }
     }
-  ],
-  "ds_fast_profile": {
-    "name": "timing-max",
-    "apps": [
-      "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32"
-    ]
-  }
+  ]
 }
