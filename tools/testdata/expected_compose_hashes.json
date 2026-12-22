@@ -44,12 +44,12 @@
       {
         "kms": "fast-eth",
         "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
-        "compose_hash": "dbcbababb6998521eeeb4f47675734d4c61c7ab9b571736bf70340afc635b3cb"
+        "compose_hash": "223f5faed537e546382aee03159d86a3f097e2c401577598ca12572ff83dfe38"
       },
       {
         "kms": "fast-eth",
         "app_id": "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
-        "compose_hash": "4f692035a46ae3c9fd99a2862aebadcafdf6ba3d523df1fcfe2c3703a3f01b78"
+        "compose_hash": "3a2196e4dfd28e25c86d52358705608af9521ccf3106656f956fcac621abe645"
       },
       {
         "kms": "phala",
