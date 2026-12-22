@@ -107,6 +107,22 @@
         "storage_fs": "ext4"
       },
       "app_id": "66234c2bf04d72f4ad1213436db3753822e7e662"
+    },
+    {
+      "kms": "fast-eth",
+      "domains": [
+        "kimi-k3-1-pro.usw2-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw2.phala.network",
+      "loki": {
+        "source_id": "dd5d4e525be2a24b3567a5625831dbd3",
+        "cvm_name": "kimi-k3-1-pro-usw2-fast"
+      },
+      "hicache_ratio": 8.0,
+      "app_compose": {
+        "storage_fs": "ext4"
+      },
+      "app_id": "88671071e5140f9d45ec84d360a37dd5b4281d1d"
     }
   ]
 }

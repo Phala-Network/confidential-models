@@ -92,6 +92,13 @@ class Placeholders(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(render.RenderError):
                 render.render_compose(TEMPLATE + f"# {bad}\n", APP)
 
+    def test_hicache_ratio_is_set_per_app(self):
+        self.assertEqual(render.render_compose("@HICACHE_RATIO@", APP), "2.0")
+        self.assertEqual(render.render_compose("@HICACHE_RATIO@", dict(APP, hicache_ratio=6.0)), "6.0")
+        for bad in ("6.0", 6, True, 1.0, 9.0, float("nan")):
+            with self.assertRaisesRegex(render.RenderError, "hicache_ratio"):
+                render.render_compose("@HICACHE_RATIO@", dict(APP, hicache_ratio=bad))
+
     def test_region_is_independent_of_the_gateway(self):
         app = dict(APP, region="usw16", gateway_domain="dstack-pha1-usw2.phala.network")
         self.assertEqual(render.render_compose("@REGION@", app), "usw16")
