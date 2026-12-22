@@ -70,7 +70,20 @@
       "loki": {
         "source_id": "0ead03b9638ffa173e4876933a00e6ea",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-test"
-      }
+      },
+      "disabled_optimizations": [
+        "prefill_graph",
+        "dual_graph",
+        "lora_v2",
+        "mhc_mix",
+        "fp8_small_m_w8a16",
+        "early_pdl",
+        "async_readback",
+        "skip_prefilled_inputs",
+        "engram_cache",
+        "engram_native_staging",
+        "parallel_prefault"
+      ]
     },
     {
       "kms": "fast-eth",
@@ -83,7 +96,20 @@
       "loki": {
         "source_id": "a74c438a5d6c7d03e9e77532a110c3c5",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-fast-a"
-      }
+      },
+      "disabled_optimizations": [
+        "prefill_graph",
+        "dual_graph",
+        "lora_v2",
+        "mhc_mix",
+        "fp8_small_m_w8a16",
+        "early_pdl",
+        "async_readback",
+        "skip_prefilled_inputs",
+        "engram_cache",
+        "engram_native_staging",
+        "parallel_prefault"
+      ]
     },
     {
       "kms": "fast-eth",
@@ -131,7 +157,20 @@
       },
       "app_compose": {
         "storage_fs": "ext4"
-      }
+      },
+      "disabled_optimizations": [
+        "prefill_graph",
+        "dual_graph",
+        "lora_v2",
+        "mhc_mix",
+        "fp8_small_m_w8a16",
+        "early_pdl",
+        "async_readback",
+        "skip_prefilled_inputs",
+        "engram_cache",
+        "engram_native_staging",
+        "parallel_prefault"
+      ]
     },
     {
       "kms": "fast-eth",
@@ -147,14 +186,20 @@
       },
       "app_compose": {
         "storage_fs": "ext4"
-      }
+      },
+      "disabled_optimizations": [
+        "prefill_graph",
+        "dual_graph",
+        "lora_v2",
+        "mhc_mix",
+        "fp8_small_m_w8a16",
+        "early_pdl",
+        "async_readback",
+        "skip_prefilled_inputs",
+        "engram_cache",
+        "engram_native_staging",
+        "parallel_prefault"
+      ]
     }
-  ],
-  "ds_fast_profile": {
-    "name": "fast-32k",
-    "apps": [
-      "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
-      "b8a4e3ed9324782a1327184c47049609ba4a6cd6"
-    ]
-  }
+  ]
 }
