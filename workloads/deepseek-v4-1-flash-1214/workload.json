@@ -122,6 +122,38 @@
     },
     {
       "kms": "fast-eth",
+      "region": "usw27",
+      "app_id": "0acc6af47becb64d3a58ccb2254e59b187d5624c",
+      "domains": [
+        "deepseek-v4-1-flash-1214-c.usw27-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw27.phala.network",
+      "loki": {
+        "source_id": "66be31e9e83e1975108ee713edbd0ce3",
+        "cvm_name": "deepseek-v4-1-flash-1214-usw27-fast-c"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    },
+    {
+      "kms": "fast-eth",
+      "region": "usw27",
+      "app_id": "350da6c6411acb6ce429427cc37899eb724ca785",
+      "domains": [
+        "deepseek-v4-1-flash-1214-d.usw27-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw27.phala.network",
+      "loki": {
+        "source_id": "a5bb3384fa1a293a19a70e285697c1e6",
+        "cvm_name": "deepseek-v4-1-flash-1214-usw27-fast-d"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    },
+    {
+      "kms": "fast-eth",
       "region": "usw17",
       "app_id": "a4df4ada2de52dc90166beeddad93aeceb2ebd13",
       "domains": [
