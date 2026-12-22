@@ -16,7 +16,7 @@
       "manifest": "weights/base.sha256"
     },
     "unc": {
-      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-1017-Uncensored-LoRA",
+      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-Uncensored-LoRA",
       "revision": "1ae3dff723bf5278a86beeb759591671cb8d9a1a",
       "manifest": "weights/unc.sha256"
     }
@@ -112,6 +112,38 @@
       "loki": {
         "source_id": "5f364eb3b33946e0eba019ebaba72097",
         "cvm_name": "deepseek-v4-1-flash-1214-usw27-fast-b"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    },
+    {
+      "kms": "fast-eth",
+      "region": "usw17",
+      "app_id": "a4df4ada2de52dc90166beeddad93aeceb2ebd13",
+      "domains": [
+        "deepseek-v4-1-flash-1214-a.usw17-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw17.phala.network",
+      "loki": {
+        "source_id": "19258b8a8592d3306bce4117c8ef2a8a",
+        "cvm_name": "deepseek-v4-1-flash-1214-usw17-fast-a"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    },
+    {
+      "kms": "fast-eth",
+      "region": "usw17",
+      "app_id": "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
+      "domains": [
+        "deepseek-v4-1-flash-1214-b.usw17-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw17.phala.network",
+      "loki": {
+        "source_id": "a63bf5539b6210a14d684ba8ead05e71",
+        "cvm_name": "deepseek-v4-1-flash-1214-usw17-fast-b"
       },
       "app_compose": {
         "storage_fs": "ext4"

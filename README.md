@@ -40,6 +40,41 @@ with first DNS label `LABEL`), `@GATEWAY_DOMAIN@` and `@CONFIG_SHA256(NAME)@`. A
 object with `source_id` and `cvm_name`. Each source ID is dedicated to one app. Log write passwords
 stay in the sealed environment. Each app has its own compose hash.
 
+DeepSeek 1214 uses the unified DeepSeek and Kimi SGLang v1.0.1 image with breakable prefill graphs up to
+8192 tokens and bounded decoder SWA replay off by default. Send client media as HTTPS or data URLs.
+The engine rejects local paths and file URLs.
+Prometheus metrics remain enabled with per-request timing logs disabled.
+
+For a canary release, set the top-level `ds_fast_profile` object in `workload.json` with a `name` and an
+`apps` list of target app IDs. The profile sets one ceiling and replay mode for the entire target group.
+The fast-32k profile raises only the capture ceiling. Only max-replay enables replay.
+Other apps render the default composition. Verify free GPU memory
+after capture and a full chunk under load, and qualify approximate replay against full prefill.
+
+The `max` profile adds three opt-in groups to `fast-32k` for usw17 b and usw16. Use the b-only
+`transfers`, `decode` and `prefill` profiles to exercise one group at a time. These enable pipelined
+Engram and input transfers, DSPARK decode optimizations, and prefill index reuse and captured
+source projections respectively. Attention stays eager in every prefill graph. The default
+profile keeps all three groups off, including combined index reuse and single candidate build.
+
+The `max-replay` profile changes only the bounded replay flag from `max`. Keep scheduler shared-memory
+sync, blockwise rejection and the four greedy-only decode paths disabled in every profile. Keep bounded
+replay off for this release. Qualify it separately on a test CVM using two max controls and one
+max-replay collection. Keep the native generation and tokenization endpoints private.
+
+The diagnostic profile `timing-max` adds prefill graph timing to `max` on usw17 b only. Keep
+routes 454 and 455 inactive throughout the diagnostic. Restore a serving profile and verify timing is
+off before admitting user traffic. All serving and recovery profiles explicitly disable timing.
+
+An app can list `disabled_optimizations` in its workload
+entry. Use `prefill_graph` for eager prefill, `dual_graph` for single-graph LoRA and `lora_v2` to restore
+legacy Triton (also disables dual graphs). Disable `fp8_small_m_w8a16` to keep the W8A8 backend for
+small batches. The other `@DS_SWITCH(NAME)@` settings are `mhc_mix`, `early_pdl`,
+`async_readback`, `skip_prefilled_inputs`, `engram_cache`, `engram_native_staging` and `parallel_prefault`.
+Recovery apps use the default ceiling with replay off and must be outside the fast target group.
+Rank consensus stays enabled.
+Each selection is part of the measured Compose file. Publish and accept recovery releases before rollout.
+
 ## Key management
 
 Each app in `workload.json` names its KMS (`kms`), one of `tools/kms.json`. The KMS gives the app's CVMs their keys,

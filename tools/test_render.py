@@ -98,6 +98,14 @@ class Placeholders(unittest.TestCase):
         with self.assertRaisesRegex(render.RenderError, "valid region"):
             render.render_compose("@REGION@", dict(app, region="usw16\nextra: value"))
 
+    def test_deepseek_switches_fail_closed_on_typos_and_invalid_overrides(self):
+        template = "@DS_SWITCH(dual_graph)@"
+        for names in (None, "dual_graph", [False], ["typo"], ["dual_graph"] * 2, ["early_pdl"]):
+            with self.subTest(names), self.assertRaises(render.RenderError):
+                render.render_compose(template, dict(APP, disabled_optimizations=names))
+        with self.assertRaises(render.RenderError):
+            render.render_compose("@DS_SWITCH(typo)@", APP)
+
     def test_domain_needs_exactly_one(self):
         for domains in ([], ["a.example.com", "b.example.com"]):
             with self.subTest(domains), self.assertRaisesRegex(render.RenderError, "exactly one domain"):
@@ -282,6 +290,141 @@ class Workloads(unittest.TestCase):
                 self.assertEqual(render.problems(workload, rendered, POLICY), [])
                 for _, _, app_compose, digest in rendered:
                     self.assertEqual(render.compose_hash(app_compose), digest)
+
+    def test_deepseek_fast_profiles(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        target, control = (dict(app, disabled_optimizations=[]) for app in workload["apps"][:2])
+        targets = [target["app_id"]]
+        default = render.render_compose(template, control, weights)
+        self.assertIn('--cuda-graph-max-bs-prefill, "8192"', default)
+        self.assertIn("--no-enable-decoder-swa-bounded-replay", default)
+        profile = dict(name="fast-32k", apps=targets)
+        render.check_workload(dict(workload, ds_fast_profile=profile))
+        compose = render.render_compose(template, target, weights, ds_fast_profile=profile)
+        self.assertIn('--cuda-graph-max-bs-prefill, "32768"', compose)
+        self.assertIn("--no-enable-decoder-swa-bounded-replay", compose)
+        self.assertEqual(render.render_compose(template, control, weights, ds_fast_profile=profile), default)
+        with self.assertRaises(render.RenderError):
+            recovery = dict(target, disabled_optimizations=["prefill_graph"])
+            render.render_compose(template, recovery, weights, ds_fast_profile=profile)
+
+        for name, apps in (("fast", targets), ("fast-replay", targets), ("fast-32k", []),
+                           ("fast-32k", targets * 2), ("fast-32k", ["00" * 20])):
+            with self.subTest(name=name, apps=apps), self.assertRaises(render.RenderError):
+                render.check_workload(dict(workload, ds_fast_profile=dict(name=name, apps=apps)))
+
+    def test_deepseek_max_combines_disjoint_canary_groups(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        app = next(a for a in workload["apps"] if a["app_id"] == render.DS_TIMING_APP)
+        app = dict(app, disabled_optimizations=[])
+
+        def settings(name):
+            profile = dict(name=name, apps=[app["app_id"]])
+            render.check_workload(dict(workload, ds_fast_profile=profile))
+            compose = render.render_compose(template, app, weights, ds_fast_profile=profile)
+            return dict(re.findall(r'^      (SGLANG_\w+): "([^"\n]+)"$', compose, re.M))
+
+        baseline = settings("fast-32k")
+        for key in ("SGLANG_OPT_DSV41_REUSE_PREFILL_COMBINED_INDICES",
+                    "SGLANG_OPT_DSV41_SINGLE_PREFILL_CANDIDATE_BUILD"):
+            self.assertEqual(baseline[key], "0")
+            self.assertEqual(settings("prefill")[key], "1")
+        combined = baseline.copy()
+        for name in render.DS_CANARY_GROUPS:
+            changes = settings(name).items() - baseline.items()
+            self.assertTrue(changes)
+            for key, value in changes:
+                self.assertEqual(combined[key], "0")
+                combined[key] = value
+        self.assertEqual(combined, settings("max"))
+        self.assertEqual(combined["SGLANG_OPT_DSV41_BLOCKWISE_REJECTION"], "0")
+        self.assertEqual(combined["SGLANG_OPT_SCHEDULER_SHM_SYNC"], "0")
+        self.assertEqual(settings("decode").items() - baseline.items(), {
+            ("SGLANG_OPT_DSV41_DSPARK_PREPARE_INPUTS_ONCE", "1"),
+            ("SGLANG_OPT_DSV41_DSPARK_MID_FOLD", "1"),
+            ("SGLANG_OPT_CUDA_GRAPH_FILL_FAST_PATH", "1"),
+        })
+        for name in (*render.DS_MAX_PROFILES, *render.DS_CANARY_GROUPS):
+            invalid = dict(name=name, apps=[a["app_id"] for a in workload["apps"]])
+            with self.subTest(name=name), self.assertRaises(render.RenderError):
+                render.check_workload(dict(workload, ds_fast_profile=invalid))
+        self.assertEqual(combined["SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS"], "0")
+        for key in ("SGLANG_ENABLE_SPEC_RELAY_FUSED_GATHER", "SGLANG_OPT_DSV41_DSPARK_POST_FOLD",
+                    "SGLANG_DSPARK_ENABLE_PACKED_ACCEPT_SNAPSHOT", "SGLANG_OPT_DSV41_POST_FORWARD_CUDA_GRAPH"):
+            self.assertEqual(combined[key], "0")
+        profile = dict(name="max", apps=sorted(render.DS_MAX_APPS))
+        for target in workload["apps"]:
+            target = dict(target, disabled_optimizations=[])
+            off = render.render_compose(template, target, weights, ds_fast_profile=profile)
+            on = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="max-replay"))
+            if target["app_id"] in render.DS_MAX_APPS:
+                self.assertIn("--no-enable-decoder-swa-bounded-replay", off)
+                off = off.replace("--no-enable-decoder-swa-bounded-replay", "--enable-decoder-swa-bounded-replay")
+            self.assertEqual(on, off)
+
+    def test_deepseek_timing_is_restricted_to_usw17_b(self):
+        workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
+        weights = render.load_weights(workload)
+        target = next(app for app in workload["apps"] if app["app_id"] == render.DS_TIMING_APP)
+        self.assertEqual(target["domains"], ["deepseek-v4-1-flash-1214-b.usw17-fast.phala.com"])
+        self.assertEqual(target["app_compose"]["storage_fs"], "ext4")
+        target = dict(target, disabled_optimizations=[])
+        profile = dict(name="timing-max", apps=[target["app_id"]])
+        render.check_workload(dict(workload, ds_fast_profile=profile))
+        timing = render.render_compose(template, target, weights, ds_fast_profile=profile)
+        fast = render.render_compose(template, target, weights, ds_fast_profile=dict(profile, name="max"))
+        flag = 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "0"'
+        self.assertIn(flag, fast)
+        self.assertEqual(timing, fast.replace(flag, 'SGLANG_LOG_PREFILL_GRAPH_TIMING: "1"'))
+        for app in workload["apps"]:
+            if app["app_id"] != target["app_id"]:
+                with self.assertRaises(render.RenderError):
+                    invalid = dict(profile, apps=[app["app_id"]])
+                    render.check_workload(dict(workload, ds_fast_profile=invalid))
+
+    def test_deepseek_recovery_profiles(self):
+        name = "deepseek-v4-1-flash-1214"
+        workload, template, _ = render.load_workload(name)
+        weights = render.load_weights(workload)
+        app = workload["apps"][0]
+
+        def engine(disabled):
+            compose = render.render_compose(template, dict(app, disabled_optimizations=disabled), weights)
+            return render.service_blocks(compose)["sglang-dsv41"]
+
+        normal = engine([])
+        variants = {key: engine([key]) for key in render.DS_SWITCHES}
+        self.assertEqual(len(set(variants.values()) | {normal}), len(variants) + 1)
+        self.assertIn("--lora-backend, triton_v2,", variants["dual_graph"])
+        self.assertIn("--lora-backend, triton,", variants["lora_v2"])
+        self.assertIn('SGLANG_ENABLE_LORA_DUAL_GRAPH: "0"', variants["lora_v2"])
+        recovery = engine(list(render.DS_SWITCHES))
+        self.assertIn("--cuda-graph-backend-prefill, disabled", recovery)
+        for profile in (normal, recovery):
+            self.assertIn('--boundary-reduction, "rs+rsv",', profile)
+            self.assertIn("--no-allow-local-media-files", profile)
+            self.assertNotIn("--enable-request-time-stats-logging", profile)
+            self.assertIn("--enable-metrics", profile)
+        self.assertIn("--lora-backend, triton,", recovery)
+        self.assertIn('--no-enable-decoder-swa-bounded-replay', recovery)
+        self.assertIn('SGLANG_ENABLE_RANK_CONSENSUS_CHECKER: "1"', recovery)
+        for switch, env, on, off in (
+            ("dual_graph", "SGLANG_ENABLE_LORA_DUAL_GRAPH", "1", "0"),
+            ("mhc_mix", "SGLANG_ENABLE_SM103_MHC_MIX", "1", "0"),
+            ("fp8_small_m_w8a16", "SGLANG_ENABLE_FP8_SMALL_M_W8A16", "1", "0"),
+            ("early_pdl", "SGLANG_OPT_USE_EARLY_PDL_MHC_POST", "1", "0"),
+            ("async_readback", "SGLANG_DSPARK_ENABLE_ASYNC_D2H", "1", "0"),
+            ("skip_prefilled_inputs", "SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS", "1", "0"),
+            ("engram_cache", "SGLANG_ENGRAM_DROP_PAGE_CACHE", "auto", "always"),
+            ("engram_native_staging", "SGLANG_OPT_ENGRAM_PRIVATE_NATIVE_STAGING", "1", "0"),
+            ("parallel_prefault", "SGLANG_ENGRAM_PREFAULT_THREADS", "4", "1"),
+        ):
+            with self.subTest(switch):
+                self.assertIn(f'{env}: "{on}"', normal)
+                self.assertIn(f'{env}: "{off}"', recovery)
+                self.assertEqual(variants[switch], normal.replace(f'{env}: "{on}"', f'{env}: "{off}"'))
 
     def test_expected_compose_hashes(self):
         self.assertEqual(sorted(EXPECTED["workloads"]), self.names())
