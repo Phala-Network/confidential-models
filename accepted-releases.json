@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 56,
+  "sequence": 57,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -213,6 +213,41 @@
               "kms": "phala",
               "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
               "compose_hash": "31f74b8b70eed03c2c241b1fb40a94de1dcd8523be1b36fcee67bbff01552fa7"
+            }
+          ]
+        },
+        {
+          "release": "deepseek-v4-1-flash-1214/2026-12-22-11",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "013bae645e55def970b601a4d940706a023fd03e",
+              "compose_hash": "538c6502a1ac2938b3eba1017ca6510b317b37f5dc316e56354382cd3fad96b2"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "9cf58b93a073030303b50de444769ad216759ae0",
+              "compose_hash": "f0de44799d9edf9e50233c217ff1e35079d8d2fbf046ae9187b521233d89de66"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "a4df4ada2de52dc90166beeddad93aeceb2ebd13",
+              "compose_hash": "3bb5069c1c44b4262a48c764cf28dbdcb93df5f4a8930a31a3fab1f8dff08495"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
+              "compose_hash": "6c61f29282c693a944a19d4da5224d33dabd56a05af9025d3ee59df79ca567a3"
+            },
+            {
+              "kms": "fast-eth",
+              "app_id": "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
+              "compose_hash": "22cb2b53efb4009e05278b5639f0f794657e128a2ffd1ef5f6fc3dc9aea11771"
+            },
+            {
+              "kms": "phala",
+              "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
+              "compose_hash": "e8b6a39fa3cb44ff8fc7ebba6c31462cfcb30b4d346bd12c6b3977ab5ad741c7"
             }
           ]
         },
