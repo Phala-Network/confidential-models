@@ -149,5 +149,12 @@
         "storage_fs": "ext4"
       }
     }
-  ]
+  ],
+  "ds_fast_profile": {
+    "name": "max",
+    "apps": [
+      "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
+      "b8a4e3ed9324782a1327184c47049609ba4a6cd6"
+    ]
+  }
 }
