@@ -70,10 +70,7 @@
       "loki": {
         "source_id": "0ead03b9638ffa173e4876933a00e6ea",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-test"
-      },
-      "disabled_optimizations": [
-        "async_readback"
-      ]
+      }
     },
     {
       "kms": "fast-eth",
@@ -86,10 +83,7 @@
       "loki": {
         "source_id": "a74c438a5d6c7d03e9e77532a110c3c5",
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-fast-a"
-      },
-      "disabled_optimizations": [
-        "async_readback"
-      ]
+      }
     },
     {
       "kms": "fast-eth",
@@ -137,10 +131,7 @@
       },
       "app_compose": {
         "storage_fs": "ext4"
-      },
-      "disabled_optimizations": [
-        "async_readback"
-      ]
+      }
     },
     {
       "kms": "fast-eth",
@@ -156,10 +147,13 @@
       },
       "app_compose": {
         "storage_fs": "ext4"
-      },
-      "disabled_optimizations": [
-        "async_readback"
-      ]
+      }
     }
-  ]
+  ],
+  "ds_fast_profile": {
+    "name": "timing-max",
+    "apps": [
+      "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32"
+    ]
+  }
 }
