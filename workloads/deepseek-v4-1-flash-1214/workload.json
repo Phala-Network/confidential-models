@@ -72,17 +72,7 @@
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-test"
       },
       "disabled_optimizations": [
-        "prefill_graph",
-        "dual_graph",
-        "lora_v2",
-        "mhc_mix",
-        "fp8_small_m_w8a16",
-        "early_pdl",
-        "async_readback",
-        "skip_prefilled_inputs",
-        "engram_cache",
-        "engram_native_staging",
-        "parallel_prefault"
+        "lora_v2"
       ]
     },
     {
@@ -98,17 +88,7 @@
         "cvm_name": "deepseek-v4-1-flash-1214-usw16-fast-a"
       },
       "disabled_optimizations": [
-        "prefill_graph",
-        "dual_graph",
-        "lora_v2",
-        "mhc_mix",
-        "fp8_small_m_w8a16",
-        "early_pdl",
-        "async_readback",
-        "skip_prefilled_inputs",
-        "engram_cache",
-        "engram_native_staging",
-        "parallel_prefault"
+        "lora_v2"
       ]
     },
     {
@@ -159,17 +139,7 @@
         "storage_fs": "ext4"
       },
       "disabled_optimizations": [
-        "prefill_graph",
-        "dual_graph",
-        "lora_v2",
-        "mhc_mix",
-        "fp8_small_m_w8a16",
-        "early_pdl",
-        "async_readback",
-        "skip_prefilled_inputs",
-        "engram_cache",
-        "engram_native_staging",
-        "parallel_prefault"
+        "lora_v2"
       ]
     },
     {
@@ -188,17 +158,7 @@
         "storage_fs": "ext4"
       },
       "disabled_optimizations": [
-        "prefill_graph",
-        "dual_graph",
-        "lora_v2",
-        "mhc_mix",
-        "fp8_small_m_w8a16",
-        "early_pdl",
-        "async_readback",
-        "skip_prefilled_inputs",
-        "engram_cache",
-        "engram_native_staging",
-        "parallel_prefault"
+        "lora_v2"
       ]
     }
   ]
