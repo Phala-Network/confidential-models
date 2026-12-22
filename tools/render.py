@@ -23,6 +23,7 @@ the same for every app; the placeholders are
     @DS_PREFILL_TIMING@      graph timing for the isolated usw17 b diagnostic only
     @DS_OPT_IN(GROUP)@       opt-in settings for max and single-group canaries
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
+    @HICACHE_RATIO@          the app's host cache size as a multiple of its GPU cache (hicache_ratio, 2.0 if unset)
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
     @CONFIG_SHA256(NAME)@    SHA-256 of the rendered `configs: NAME: content`, as Docker Compose reads it
     @WEIGHTS(NAME)@          /hub/models--<owner>--<name>/snapshots/<revision>: weight set NAME's Hugging Face cache
@@ -95,7 +96,7 @@ CLOUD_OMITTED_IF_NONE = ("event_log_version", "key_provider", "port_policy", "re
                          "storage_discard", "swap_size", "verity_volumes")
 
 PLACEHOLDER = re.compile(r"@(DOMAIN|REGION|DS_SWITCH|DS_OPT_IN|DS_PREFILL_CEILING|DS_REPLAY_FLAG|DS_PREFILL_TIMING|"
-                         r"GATEWAY_DOMAIN|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
+                         r"GATEWAY_DOMAIN|HICACHE_RATIO|LOKI_SOURCE_ID|LOKI_CVM_NAME|CONFIG_SHA256|"
                          r"WEIGHTS|WEIGHTS_REPOSITORY|WEIGHTS_REVISION)(?:\(([A-Za-z0-9_.-]+)\))?@")
 BLOCK = re.compile(r"^(?P<indent> +)@(?P<kind>WEIGHTS_MANIFEST|WEIGHTS_SCRIPT)\((?P<name>[A-Za-z0-9_.-]+)\)@[ ]*$")
 ANCHOR = re.compile(r"&([A-Za-z0-9_-]+)\s+(\S+)\s*$")
@@ -115,7 +116,7 @@ PERSISTENT_MOUNT = re.compile(r"(/var/volatile/dstack/persistent[^\s:\"',\]]*):(
 WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
                    "import-shared-blobs": "import-shared-blobs.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
-APP_OPTIONAL_KEYS = {"gateway_domain", "region", "disabled_optimizations", "app_compose", "loki"}
+APP_OPTIONAL_KEYS = {"gateway_domain", "region", "disabled_optimizations", "app_compose", "loki", "hicache_ratio"}
 DS_TIMING_APP = "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32"  # usw17 b, routes 454 and 455 inactive
 DS_MAX_PROFILES = {"max", "max-replay"}
 DS_MAX_APPS = {DS_TIMING_APP, "b8a4e3ed9324782a1327184c47049609ba4a6cd6"}  # b and usw16
@@ -372,6 +373,11 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
             if not isinstance(value, str) or not LOKI_FIELDS[field].fullmatch(value):
                 raise RenderError(f"@{kind}@ needs a valid {label(app)} loki.{field}")
             return value
+        if kind == "HICACHE_RATIO":
+            ratio = app.get("hicache_ratio", 2.0)
+            if type(ratio) is not float or not 1.0 < ratio <= 8.0:
+                raise RenderError(f"@HICACHE_RATIO@ needs {label(app)} hicache_ratio to be a float above 1 and up to 8")
+            return str(ratio)
         if kind == "REGION":
             region = app.get("region")
             if not isinstance(region, str) or not re.fullmatch(r"[a-z]+[0-9]+", region):
