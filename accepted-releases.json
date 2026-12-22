@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 61,
+  "sequence": 62,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -630,7 +630,7 @@
           ]
         },
         {
-          "release": "kimi-k3-1-pro/2026-12-22-3",
+          "release": "kimi-k3-1-pro/2026-12-22-4",
           "apps": [
             {
               "kms": "fast-eth",
@@ -645,7 +645,7 @@
             {
               "kms": "fast-eth",
               "app_id": "88671071e5140f9d45ec84d360a37dd5b4281d1d",
-              "compose_hash": "45d8e1988a8a6228b5487b5c502e6c42378bd2a01c5d0b3040397d746b421a44"
+              "compose_hash": "af9e07a5462142e29175c8d7b6fdb47178cab984d17f91bbb9a2b255b35162f9"
             },
             {
               "kms": "fast-eth",
