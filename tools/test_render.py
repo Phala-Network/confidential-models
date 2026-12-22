@@ -364,10 +364,12 @@ class Workloads(unittest.TestCase):
                 off = off.replace("--no-enable-decoder-swa-bounded-replay", "--enable-decoder-swa-bounded-replay")
             self.assertEqual(on, off)
 
-    def test_deepseek_timing_is_restricted_to_usw27_b(self):
+    def test_deepseek_timing_is_restricted_to_usw17_b(self):
         workload, template, _ = render.load_workload("deepseek-v4-1-flash-1214")
         weights = render.load_weights(workload)
         target = next(app for app in workload["apps"] if app["app_id"] == render.DS_TIMING_APP)
+        self.assertEqual(target["domains"], ["deepseek-v4-1-flash-1214-b.usw17-fast.phala.com"])
+        self.assertEqual(target["app_compose"]["storage_fs"], "ext4")
         target = dict(target, disabled_optimizations=[])
         profile = dict(name="timing-max", apps=[target["app_id"]])
         render.check_workload(dict(workload, ds_fast_profile=profile))

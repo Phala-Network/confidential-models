@@ -51,7 +51,7 @@ The fast-32k profile raises only the capture ceiling. Only max-replay enables re
 Other apps render the default composition. Verify free GPU memory
 after capture and a full chunk under load, and qualify approximate replay against full prefill.
 
-The `max` profile adds three opt-in groups to `fast-32k` for usw27 b and usw16. Use the b-only
+The `max` profile adds three opt-in groups to `fast-32k` for usw17 b and usw16. Use the b-only
 `transfers`, `decode` and `prefill` profiles to exercise one group at a time. These enable pipelined
 Engram and input transfers, DSPARK decode optimizations, and prefill index reuse and captured
 source projections respectively. Attention stays eager in every prefill graph. The default
@@ -62,8 +62,8 @@ sync, blockwise rejection and the four greedy-only decode paths disabled in ever
 replay off for this release. Qualify it separately on a test CVM using two max controls and one
 max-replay collection. Keep the native generation and tokenization endpoints private.
 
-The diagnostic profile `timing-max` adds prefill graph timing to `max` on usw27 b only. Keep
-routes 444 and 445 inactive throughout the diagnostic. Restore a serving profile and verify timing is
+The diagnostic profile `timing-max` adds prefill graph timing to `max` on usw17 b only. Keep
+routes 454 and 455 inactive throughout the diagnostic. Restore a serving profile and verify timing is
 off before admitting user traffic. All serving and recovery profiles explicitly disable timing.
 
 An app can list `disabled_optimizations` in its workload

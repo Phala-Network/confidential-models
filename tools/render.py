@@ -20,7 +20,7 @@ the same for every app; the placeholders are
     @DS_SWITCH(NAME)@        a DeepSeek optimization, enabled unless the app disables it
     @DS_PREFILL_CEILING@     prefill capture limit in tokens for the selected DeepSeek profile
     @DS_REPLAY_FLAG@         explicit decoder SWA bounded replay setting for that profile
-    @DS_PREFILL_TIMING@      graph timing for the isolated usw27 b diagnostic only
+    @DS_PREFILL_TIMING@      graph timing for the isolated usw17 b diagnostic only
     @DS_OPT_IN(GROUP)@       opt-in settings for max and single-group canaries
     @GATEWAY_DOMAIN@         the base domain of the dstack gateway its node serves the app through
     @LOKI_SOURCE_ID@, @LOKI_CVM_NAME@   the app's dedicated Loki source ID and log label
@@ -116,7 +116,7 @@ WEIGHTS_SCRIPTS = {"check": "check-weights.sh", "prepare": "prepare-weights.sh",
                    "import-shared-blobs": "import-shared-blobs.sh"}
 APP_KEYS = {"app_id", "kms", "domains"}
 APP_OPTIONAL_KEYS = {"gateway_domain", "region", "disabled_optimizations", "app_compose", "loki"}
-DS_TIMING_APP = "013bae645e55def970b601a4d940706a023fd03e"  # usw27 b, routes 444/445 inactive
+DS_TIMING_APP = "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32"  # usw17 b, routes 454 and 455 inactive
 DS_MAX_PROFILES = {"max", "max-replay"}
 DS_MAX_APPS = {DS_TIMING_APP, "b8a4e3ed9324782a1327184c47049609ba4a6cd6"}  # b and usw16
 DS_CANARY_GROUPS = ("transfers", "decode", "prefill")
@@ -311,9 +311,9 @@ def render_compose(template, app, weights=None, root=ROOT, *, ds_fast_profile=No
             raise RenderError(f"{label(app)}: fast profiles require both DS flags and no disabled optimizations")
         profile = ds_fast_profile["name"]
         if profile in DS_B_ONLY and app["app_id"] != DS_TIMING_APP:
-            raise RenderError(f"{profile} is restricted to usw27 b")
+            raise RenderError(f"{profile} is restricted to usw17 b")
         if profile in DS_MAX_PROFILES and app["app_id"] not in DS_MAX_APPS:
-            raise RenderError("max profiles are restricted to usw27 b and usw16")
+            raise RenderError("max profiles are restricted to usw17 b and usw16")
         if profile == "timing-max" and "@DS_PREFILL_TIMING@" not in template:
             raise RenderError("missing prefill timing setting")
     ceiling, replay = DS_PROFILES[profile]
@@ -498,12 +498,12 @@ def check_workload(workload):
             raise RenderError("unknown ds_fast_profile name")
         targets = profile["apps"]
         if profile["name"] in DS_B_ONLY and targets != [DS_TIMING_APP]:
-            raise RenderError(f"{profile['name']} is restricted to usw27 b")
+            raise RenderError(f"{profile['name']} is restricted to usw17 b")
         if (not isinstance(targets, list) or not targets or not all(isinstance(t, str) for t in targets)
                 or len(set(targets)) != len(targets) or not set(targets) <= seen):
             raise RenderError("ds_fast_profile apps must be distinct app IDs in this workload")
         if profile["name"] in DS_MAX_PROFILES and not set(targets) <= DS_MAX_APPS:
-            raise RenderError("max profiles are restricted to usw27 b and usw16")
+            raise RenderError("max profiles are restricted to usw17 b and usw16")
 
 
 def merged_app_compose(workload, app):
