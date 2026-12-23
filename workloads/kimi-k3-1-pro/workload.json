@@ -3,7 +3,9 @@
   "workload": "kimi-k3-1-pro",
   "models": [
     "moonshotai/kimi-k3.1-pro",
-    "phala/kimi-k3.1-pro-uncensored"
+    "phala/kimi-k3.1-pro-uncensored",
+    "moonshotai/kimi-pro-latest",
+    "phala/kimi-k3.1-pro"
   ],
   "os_image": {
     "name": "dstack-0.6.7",

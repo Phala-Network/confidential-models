@@ -11,7 +11,9 @@
     "xiaomi/xiaomi-ocr-0",
     "ath-maas/ovisocr3",
     "paddlepaddle/paddleocr-vl-1.6",
-    "z-ai/glm-ocr"
+    "z-ai/glm-ocr",
+    "phala/kev-4b",
+    "phala/qwen-2.5-7b-instruct"
   ],
   "os_image": {
     "name": "dstack-0.6.7",

@@ -4,7 +4,8 @@
   "models": [
     "google/gemma-4-31b-it",
     "phala/gemma-4-26b-a4b-uncensored",
-    "qwen/qwen3-embedding-8b"
+    "qwen/qwen3-embedding-8b",
+    "gemma-4-26b-uncensored"
   ],
   "os_image": {
     "name": "dstack-0.6.7",

@@ -149,6 +149,10 @@ passed off as current. `enforce` says, per workload, whether a gateway may refus
 is turned on once every app of the workload runs an accepted release. The file is signed on `main` by
 `accepted-releases.yml`.
 
+`models` holds every name a gateway serves the workload under, aliases such as `-latest` names included: a gateway
+looks up the name the client sent, and a name the list does not hold is not held to the releases. Add a new alias
+here before it is served, and when an alias moves to another workload, list it under both until the move is done.
+
 To accept a release, add the output of `python3 tools/accepted.py hashes <tag>` under its workload and raise
 `sequence` by one. Accept the new release first, deploy it, and only then remove the one it replaces: a CVM that
 still runs a revoked release is refused where `enforce` is on.

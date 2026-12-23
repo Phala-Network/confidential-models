@@ -3,7 +3,8 @@
   "workload": "glm-5-3",
   "models": [
     "z-ai/glm-5.3",
-    "phala/glm-5.3-uncensored"
+    "phala/glm-5.3-uncensored",
+    "phala/glm-uncensored-latest"
   ],
   "os_image": {
     "name": "dstack-0.6.7",

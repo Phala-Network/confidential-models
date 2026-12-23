@@ -3,7 +3,10 @@
   "workload": "deepseek-v4-1-flash-1214",
   "models": [
     "deepseek/deepseek-v4.1-flash-1214",
-    "phala/deepseek-v4.1-flash-1214-uncensored"
+    "phala/deepseek-v4.1-flash-1214-uncensored",
+    "deepseek/deepseek-flash-latest",
+    "deepseek/deepseek-v4.1-flash",
+    "phala/deepseek-flash-uncensored-latest"
   ],
   "os_image": {
     "name": "dstack-0.6.7",
