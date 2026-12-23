@@ -29,42 +29,42 @@
       {
         "kms": "fast-eth",
         "app_id": "013bae645e55def970b601a4d940706a023fd03e",
-        "compose_hash": "8c815dc0131a6548e016cc2f20dc122fc6c4f081d94a3ebad8206c6b5260b94c"
+        "compose_hash": "c877e52850a8ff53f74b592f741481588411be3194722013f9f211f99ab4dcff"
       },
       {
         "kms": "fast-eth",
         "app_id": "0acc6af47becb64d3a58ccb2254e59b187d5624c",
-        "compose_hash": "9dc69844ad68971f9f7f382ef8292e1b173f5308466ce34a33de0029fad212f3"
+        "compose_hash": "60e553a7069c5784a36659d77eb01b73ae77692ab24df7af7ac75b133bca69b8"
       },
       {
         "kms": "fast-eth",
         "app_id": "350da6c6411acb6ce429427cc37899eb724ca785",
-        "compose_hash": "b5ba8773efc3d11c3fbf95a7761ccb2f2bccf692a0c46e876672bd193a56e82f"
+        "compose_hash": "ceba3f9f175be393ab836195db2b50968acd055df131bc0fcac54f9b4ef1a0d1"
       },
       {
         "kms": "fast-eth",
         "app_id": "9cf58b93a073030303b50de444769ad216759ae0",
-        "compose_hash": "c85c7ca0ba4029ea561f983a19907c14ea4e4f265f548a1543b4ea38207d8af9"
+        "compose_hash": "c1fad3cfc9105743c0448bda07b74e6ef82c6a2ad117f052bc707d283d8a5429"
       },
       {
         "kms": "fast-eth",
         "app_id": "a4df4ada2de52dc90166beeddad93aeceb2ebd13",
-        "compose_hash": "d3715a31eac03988db4c50df68068279c64f54d3cb8a5fa120347ba641c8fa51"
+        "compose_hash": "c932dcc49b74eedffb68548156a89fa303ecb298b65420abf901fcbabeab2916"
       },
       {
         "kms": "fast-eth",
         "app_id": "b8a4e3ed9324782a1327184c47049609ba4a6cd6",
-        "compose_hash": "465f0749c9af99b3ce94a8caced8b97d370e99538b664f6e26d2369304da1e84"
+        "compose_hash": "11b281599779823a341bffd3102a09a616c88d7d93752297973e67bca7f81767"
       },
       {
         "kms": "fast-eth",
         "app_id": "d5ed1b4ea77ffd014bdb67dd3df473c77bfb4a32",
-        "compose_hash": "52d2feedddc3e4cce772d97f0af845cee1da2fc1919f68361d760037d4e24ea5"
+        "compose_hash": "fd8fa3eea1d817288471092bb076cd082f446b329acbea04214498ec393298fa"
       },
       {
         "kms": "phala",
         "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
-        "compose_hash": "b47c2759e80836f890cb36e93bcdf4c414316fe6f2f3281265620697e7c852f5"
+        "compose_hash": "a2b5cb80110a6d75bc0c4e32b83615863e2cb4e2af85731f75557d82f002659f"
       }
     ],
     "gemma-4-embedding": [
