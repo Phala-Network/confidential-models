@@ -6,7 +6,7 @@
 x-domain-dsv41: &domain-dsv41 "@DOMAIN@"
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r5@sha256:1ed1439d792ca1d3225867c9d554983460ce572b64ea304952c13e6fd8e7ea5f
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r6@sha256:2022954dd3d578a0f52fbe086f28a05c2bc2dddc52891884233c2e0b10f7a2f5
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
@@ -206,6 +206,8 @@ services:
       --enable-strict-thinking,
       --stream-response-default-include-usage,
       --limit-mm-data-per-request, "{\"image\": 512}",
+      # Reuse prepared images of resent screenshots, per tenant salt. Split over the 4 tokenizer workers.
+      --mm-preprocess-cache-size-mb, "32768",
       --no-allow-local-media-files,
       --media-url-max-file-size-mb, "32",
       --enable-lora,
