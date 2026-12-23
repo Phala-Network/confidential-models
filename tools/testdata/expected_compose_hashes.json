@@ -109,12 +109,12 @@
       {
         "kms": "fast-eth",
         "app_id": "66234c2bf04d72f4ad1213436db3753822e7e662",
-        "compose_hash": "3f9d6b0922aade0a563da58a09867d4fac6cc3f4c82fed874c056c47c932ae09"
+        "compose_hash": "24a012fd085081568228b5ee25e4f28f9b6de0740667c5873d0a66c80e373b0b"
       },
       {
         "kms": "fast-eth",
         "app_id": "7fa1b177fd136693a0d83ba848de4b007bd01bad",
-        "compose_hash": "b0284d1b9fc0af9f571d3b4c3378b8f8b87fc2c38a9ec01781f6ade8b993d2c3"
+        "compose_hash": "eecd03c4ac2edc1a3bfdd2ec4f319ddf3129f4493caf5bde5fb60e1a07abe286"
       },
       {
         "kms": "fast-eth",
@@ -124,7 +124,7 @@
       {
         "kms": "fast-eth",
         "app_id": "9deea9d2cdfd1e759f8f4297325d658c1063eb1c",
-        "compose_hash": "28090265c5b884e31941413e73122ae52e8d3f2ba52b2ce69e4e8f1a5eefb799"
+        "compose_hash": "3fe145b0add48b69d6ddf3bfc0542566d9f687f2a322cde4abe097e7b577d2ee"
       }
     ],
     "qwen4-35b-a3b-cohost": [
