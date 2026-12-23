@@ -6,7 +6,7 @@
 x-domain-dsv41: &domain-dsv41 "@DOMAIN@"
 x-cert-path-dsv41: &cert-path-dsv41 /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r3@sha256:e89fad0a503338897c4db4e144da3ba123e8f3df618ac58c6afbad6053f41cb4
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r5@sha256:1ed1439d792ca1d3225867c9d554983460ce572b64ea304952c13e6fd8e7ea5f
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
@@ -176,7 +176,7 @@ services:
       --engram-config, '{"placement":"cpu_private"}',
       --model-loader-extra-config, '{"enable_multithread_load":true,"num_threads":12}',
       @DS_REPLAY_FLAG@,
-      --mem-fraction-static, "0.75",
+      --mem-fraction-static, "0.85",
       --context-length, "1048576",
       # R4b on usw27 (worst 25-minute replay, 1,201 requests, four TP2 arms):
       # 32K without aging vs aging 1.0: queue p50/p95/p99 0.06/0.17/6.6 vs 0.08/6.86/15.8 s,
@@ -186,7 +186,7 @@ services:
       --prefill-decode-interval, "4",
       --chunked-prefill-size, "32768", --max-prefill-tokens, "32768",
       --max-running-requests, "64",
-      --swa-prefix-tails, "2048",
+      --swa-prefix-tails, "4096",
       --cuda-graph-backend-decode, full,
       # C2: estimated eager overhead 416 ms/pass. R3b short TTFT p10 fell from
       # 327 to 124 ms with breakable graphs. Default to 8192 captured tokens
@@ -197,6 +197,7 @@ services:
       --cuda-graph-bs-decode, "1", "4", "8", "16", "32", "64",
       --speculative-algorithm, DSPARK,
       --speculative-dspark-block-size, "5",
+      --tokenizer-backend, fastokens,
       --tokenizer-worker-num, "4",
       --enable-dynamic-batch-tokenizer,
       --reasoning-parser, auto,
