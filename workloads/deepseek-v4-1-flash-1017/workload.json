@@ -16,7 +16,7 @@
       "manifest": "weights/base.sha256"
     },
     "unc": {
-      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-Uncensored-LoRA",
+      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-1017-Uncensored-LoRA",
       "revision": "1ae3dff723bf5278a86beeb759591671cb8d9a1a",
       "manifest": "weights/unc.sha256"
     }

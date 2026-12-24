@@ -12,17 +12,17 @@
       {
         "kms": "fast-eth",
         "app_id": "09ad28c2a77a473b1d5c25a90ec4794bf9b00362",
-        "compose_hash": "03caca91eb90eb6e5949da8f39c9da12490865bd56c7cdd466c0691ae4ac5589"
+        "compose_hash": "bef0d4b192fc72bd1105886ed754946044c98e667cfba84302f3583505dce5aa"
       },
       {
         "kms": "fast-eth",
         "app_id": "30758576b6a7a5eb9b749c2a8c4f7448a1a80121",
-        "compose_hash": "2c425e768357a95d4c5a6c0baab8605a70290269feb89a3d6792e5b22120eae0"
+        "compose_hash": "31368565750aa320ad4163ce19217bd5001b5882fa236b4171c8948c5c480d71"
       },
       {
         "kms": "fast-eth",
         "app_id": "39bf9b58f61c110aac2638534ac7d2b4c4834b50",
-        "compose_hash": "19f3ccff2bd279924ed4af412eac0bc7d0e87211670b2c9501b5d2cf350b8be6"
+        "compose_hash": "91d258706e2139ce8ce77267f988772408e06f6314ec760f016f1b7a9957098a"
       }
     ],
     "deepseek-v4-1-flash-1214": [

@@ -171,39 +171,35 @@ services:
       --port, "30000",
       --tp-size, "2",
       --ep-size, "2",
-      --boundary-reduction, "rs+rsv",
       --engram-config, '{"placement":"cpu_private"}',
       --model-loader-extra-config, '{"enable_multithread_load":true,"num_threads":12}',
       --no-enable-decoder-swa-bounded-replay,
-      --mem-fraction-static, "0.85",
+      --mem-fraction-static, "0.75",
       --context-length, "1048576",
       --schedule-policy, shortest-prefill-first,
       --prefill-decode-interval, "4",
       --chunked-prefill-size, "32768",
       --max-prefill-tokens, "32768",
       --max-running-requests, "64",
-      --swa-prefix-tails, "4096",
+      --swa-prefix-tails, "2048",
       --cuda-graph-backend-decode, full,
-      --cuda-graph-backend-prefill, breakable,
-      --cuda-graph-max-bs-prefill, "8192",
+      --cuda-graph-backend-prefill, disabled,
       --cuda-graph-max-bs-decode, "64",
       --cuda-graph-bs-decode, "1", "4", "8", "16", "32", "64",
       --speculative-algorithm, DSPARK,
       --speculative-dspark-block-size, "5",
-      --tokenizer-backend, fastokens,
       --tokenizer-worker-num, "4",
       --enable-dynamic-batch-tokenizer,
+      --enable-request-time-stats-logging,
       --reasoning-parser, auto,
       --tool-call-parser, auto,
       --default-chat-template-kwargs, "{\"thinking\": true}",
       --enable-strict-thinking,
       --stream-response-default-include-usage,
       --limit-mm-data-per-request, "{\"image\": 512}",
-      --mm-preprocess-cache-size-mb, "32768",
-      --no-allow-local-media-files,
       --media-url-max-file-size-mb, "32",
       --enable-lora,
-      --lora-backend, triton_v2,
+      --lora-backend, triton,
       --lora-paths, "unc=@WEIGHTS(unc)@",
       --max-lora-rank, "45",
       --max-loras-per-batch, "2",
@@ -222,35 +218,6 @@ services:
       PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
       SGLANG_JIT_DEEPGEMM_FAST_WARMUP: "true"
       SGLANG_MAX_NEW_TOKENS_LIMIT: "262144"
-      SGLANG_ENABLE_RANK_CONSENSUS_CHECKER: "1"
-      SGLANG_LOG_PREFILL_GRAPH_TIMING: "0"
-      SGLANG_ENABLE_SM103_MHC_MIX: "1"
-      SGLANG_ENABLE_FP8_SMALL_M_W8A16: "1"
-      SGLANG_OPT_USE_EARLY_PDL_MHC_POST: "1"
-      SGLANG_ENABLE_LORA_DUAL_GRAPH: "1"
-      SGLANG_DSPARK_ENABLE_ASYNC_D2H: "1"
-      SGLANG_OPT_DSV41_DSPARK_SKIP_PREFILLED_INPUTS: "1"
-      SGLANG_ENGRAM_DROP_PAGE_CACHE: "auto"
-      SGLANG_OPT_ENGRAM_PRIVATE_NATIVE_STAGING: "1"
-      SGLANG_ENGRAM_PREFAULT_THREADS: "4"
-      SGLANG_OPT_DSV41_REUSE_PREFILL_COMBINED_INDICES: "0"
-      SGLANG_OPT_DSV41_SINGLE_PREFILL_CANDIDATE_BUILD: "0"
-      SGLANG_OPT_DSV41_PREFILL_GRAPH_ATTENTION_MAX_TOKENS: "0"
-      SGLANG_OPT_DSV41_PREFILL_GRAPH_SOURCE_PROJECTIONS: "0"
-      SGLANG_OPT_ENGRAM_PRIVATE_PIPELINED_STAGING: "0"
-      SGLANG_OPT_H2D_INTS_BY_KERNEL: "0"
-      SGLANG_OPT_PREFILL_IDS_SIDE_STREAM: "0"
-      SGLANG_OPT_ENGRAM_HASH_IN_LOOKUP: "0"
-      # Keep sampled rejection independent across requests.
-      SGLANG_OPT_DSV41_BLOCKWISE_REJECTION: "0"
-      SGLANG_DSPARK_ENABLE_PACKED_ACCEPT_SNAPSHOT: "0"
-      SGLANG_ENABLE_SPEC_RELAY_FUSED_GATHER: "0"
-      SGLANG_OPT_DSV41_DSPARK_PREPARE_INPUTS_ONCE: "0"
-      SGLANG_OPT_DSV41_DSPARK_MID_FOLD: "0"
-      SGLANG_OPT_DSV41_DSPARK_POST_FOLD: "0"
-      SGLANG_OPT_DSV41_POST_FORWARD_CUDA_GRAPH: "0"
-      SGLANG_OPT_CUDA_GRAPH_FILL_FAST_PATH: "0"
-      SGLANG_OPT_SCHEDULER_SHM_SYNC: "0"
       # Image URL download timeout in seconds (SGLang default 3).
       REQUEST_TIMEOUT: "10"
       # No FLASHINFER_CONFIDENTIAL_COMPUTE override: FlashInfer detects GPU CC via NVML and avoids multicast memory.
