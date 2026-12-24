@@ -70,6 +70,11 @@
     "gemma-4-embedding": [
       {
         "kms": "fast-eth",
+        "app_id": "2c0d2765041e0f31af0af8bf8fbc591faa4f8979",
+        "compose_hash": "931e8cdecb16736cff30eb6ebad84744c4a400f88127fc2c4b3370e408270d96"
+      },
+      {
+        "kms": "fast-eth",
         "app_id": "f98e0d68ad168190908917062851300216e2c3ca",
         "compose_hash": "3276ccb7545f5add86d78d6c89b7258afe00341d5cccaaf45533096f9455ea1d"
       }
@@ -84,6 +89,11 @@
         "kms": "fast-eth",
         "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
         "compose_hash": "493697fa5d4bab6bb0c5adcc180ecc1b646a3e201a91a105a3eb837489a754c4"
+      },
+      {
+        "kms": "fast-eth",
+        "app_id": "9992a8087dfca2b10ed074279fb051924b4dd356",
+        "compose_hash": "9b4e468cd0b3e6cd70a1ba1fe645db58a5d31b09127e81c746122ac64e0d0c83"
       }
     ],
     "glm-5-4": [
