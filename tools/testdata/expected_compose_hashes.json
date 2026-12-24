@@ -90,7 +90,7 @@
       {
         "kms": "fast-eth",
         "app_id": "e4cd45f31e35f1bdbe3880f6005fb9106beabc3d",
-        "compose_hash": "bf6d860c9dc17f6d03afe0c0b585c9456637673ef0e06bbb66a04909bce904ce"
+        "compose_hash": "fed7ecd8312adbace6c1e9b9d1f4bcf4f32bf48a06936daba27576d2b19424e4"
       }
     ],
     "qwen3-8-27b-h200": [
