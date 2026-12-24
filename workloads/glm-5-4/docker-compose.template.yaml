@@ -122,6 +122,8 @@ services:
       --served-model-name, z-ai/glm-5.4,
       # Same token IDs as the default tokenizer, about 28 times faster on long prompts.
       --tokenizer-backend, fastokens,
+      # Without this, stray whitespace in schema output often leads to wrong numbers.
+      --constrained-json-disable-any-whitespace,
       # Preserve end-of-text, user and observation stops. A generated assistant marker starts another turn.
       --json-model-override-args, '{"eos_token_id":[154820,154827,154828,154829]}',
       --chat-template, /etc/glm54/chat_template.jinja,
