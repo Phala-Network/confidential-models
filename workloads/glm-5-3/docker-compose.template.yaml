@@ -6,7 +6,7 @@
 x-domain-glm53: &domain-glm53 @DOMAIN@
 x-cert-path-glm53: &cert-path-glm53 /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.0-phala-deepseek-v4.1-tp2-r6@sha256:8e219ba390656b0f00c4ea998b00320199235cf3d722f273f899a0b00f48fd46
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r6@sha256:2022954dd3d578a0f52fbe086f28a05c2bc2dddc52891884233c2e0b10f7a2f5
 x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
@@ -141,12 +141,15 @@ services:
       --enable-strict-thinking,
       --stream-response-default-include-usage,
       --enable-request-time-stats-logging,
+      --no-allow-local-media-files,
+      --no-allow-private-media-hosts,
+      --media-url-max-file-size-mb, "32",
       --enable-lora,
       --lora-backend, triton,
       --lora-target-modules, o_proj, down_proj,
       --lora-paths, "unc=@WEIGHTS(unc)@",
       --max-lora-rank, "16",
-      --max-loras-per-batch, "4",
+      --max-device-loras, "4",
       --disable-shared-experts-fusion,
       --enable-metrics,
       --enable-cache-report,
