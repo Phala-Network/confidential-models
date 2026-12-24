@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -28,6 +29,23 @@ def hub(files):
         path = url.split(f"/resolve/{REVISION}/", 1)[1]
         return files[path]
     return fetch
+
+
+class HubRedirect(unittest.TestCase):
+    def test_renamed_repository_keeps_paths_and_pinned_revision(self):
+        url = f"https://huggingface.co/api/models/org/old/paths-info/{REVISION}"
+        request = urllib.request.Request(url, data=b'{"paths":["config.json"]}',
+                                         headers={"Content-Type": "application/json"})
+        redirect = weights._HubRedirect().redirect_request
+        target = url.replace("/old/", "/new/")
+        for code in (307, 308):
+            moved = redirect(request, None, code, "", {}, target)
+            self.assertEqual((moved.full_url, moved.get_method(), moved.data), (target, "POST", request.data))
+            self.assertEqual(moved.get_header("Content-type"), "application/json")
+        for invalid in (target.replace(".co/", ".co.invalid/"), target.replace(REVISION, "main"),
+                        target.replace("https:", "http:")):
+            with self.assertRaisesRegex(render.RenderError, "paths-info redirect"):
+                redirect(request, None, 307, "", {}, invalid)
 
 
 class Manifest(unittest.TestCase):
