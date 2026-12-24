@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 69,
+  "sequence": 70,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -35,7 +35,7 @@
         "deepseek/deepseek-v4.1-flash-1017",
         "phala/deepseek-v4.1-flash-1017-uncensored"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "deepseek-v4-1-flash-1017/2026-12-08",
@@ -117,7 +117,7 @@
         "deepseek/deepseek-v4.1-flash",
         "phala/deepseek-flash-uncensored-latest"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "deepseek-v4-1-flash-1214/2026-12-15-2",
@@ -513,7 +513,7 @@
         "qwen/qwen3-embedding-8b",
         "gemma-4-26b-uncensored"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "gemma-4-embedding/2026-12-10",
@@ -569,7 +569,7 @@
         "moonshotai/kimi-pro-latest",
         "phala/kimi-k3.1-pro"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "kimi-k3-1-pro/2026-12-09",
@@ -759,7 +759,7 @@
         "qwen/qwen3.8-27b",
         "phala/qwen3.8-27b"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "qwen3-8-27b-h200/2026-12-10",
@@ -778,7 +778,7 @@
         "phala/qwen4-35b-a3b-uncensored",
         "qwen/qwen4-35b-a3b"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "qwen4-35b-a3b/2026-12-09-2",
@@ -822,7 +822,7 @@
         "phala/kev-4b",
         "phala/qwen-2.5-7b-instruct"
       ],
-      "enforce": false,
+      "enforce": true,
       "releases": [
         {
           "release": "qwen4-35b-a3b-cohost/2026-12-08",
