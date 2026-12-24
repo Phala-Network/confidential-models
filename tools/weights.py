@@ -13,6 +13,7 @@ Standard library only, so anyone can run it from a checkout.
 import argparse
 import hashlib
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -25,9 +26,23 @@ HUB = "https://huggingface.co"
 AGENT = {"User-Agent": "confidential-models/weights"}
 
 
+class _HubRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # A renamed Hub repository redirects paths-info. urllib refuses POST on 307/308.
+        if req.get_method() == "POST" and code in (307, 308):
+            revision = req.full_url.rsplit("/", 1)[-1]
+            if re.fullmatch(rf"{re.escape(HUB)}/api/models/{render.HF_REPOSITORY.pattern}/paths-info/{re.escape(revision)}", newurl):
+                return urllib.request.Request(newurl, data=req.data, headers=req.headers)
+            raise render.RenderError("unexpected Hugging Face paths-info redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_HubRedirect)
+
+
 def get(url, data=None, timeout=120):
     request = urllib.request.Request(url, data=data, headers=dict(AGENT, **({"Content-Type": "application/json"} if data else {})))
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _opener.open(request, timeout=timeout) as response:
         return response.read()
 
 
