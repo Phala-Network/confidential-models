@@ -3,7 +3,8 @@
   "workload": "qwen3-8-27b-h200",
   "models": [
     "phala/qwen3.8-27b-uncensored",
-    "qwen/qwen3.8-27b"
+    "qwen/qwen3.8-27b",
+    "phala/qwen3.8-27b"
   ],
   "os_image": {
     "name": "dstack-0.6.7",

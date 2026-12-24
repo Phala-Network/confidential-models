@@ -1,6 +1,6 @@
 {
   "schema": "accepted-releases/v1",
-  "sequence": 67,
+  "sequence": 68,
   "workloads": {
     "all-minilm-l6-v2": {
       "models": [
@@ -112,7 +112,10 @@
     "deepseek-v4-1-flash-1214": {
       "models": [
         "deepseek/deepseek-v4.1-flash-1214",
-        "phala/deepseek-v4.1-flash-1214-uncensored"
+        "phala/deepseek-v4.1-flash-1214-uncensored",
+        "deepseek/deepseek-flash-latest",
+        "deepseek/deepseek-v4.1-flash",
+        "phala/deepseek-flash-uncensored-latest"
       ],
       "enforce": false,
       "releases": [
@@ -507,7 +510,8 @@
       "models": [
         "google/gemma-4-31b-it",
         "phala/gemma-4-26b-a4b-uncensored",
-        "qwen/qwen3-embedding-8b"
+        "qwen/qwen3-embedding-8b",
+        "gemma-4-26b-uncensored"
       ],
       "enforce": false,
       "releases": [
@@ -526,7 +530,8 @@
     "glm-5-3": {
       "models": [
         "z-ai/glm-5.3",
-        "phala/glm-5.3-uncensored"
+        "phala/glm-5.3-uncensored",
+        "phala/glm-uncensored-latest"
       ],
       "enforce": false,
       "releases": [
@@ -560,7 +565,9 @@
     "kimi-k3-1-pro": {
       "models": [
         "moonshotai/kimi-k3.1-pro",
-        "phala/kimi-k3.1-pro-uncensored"
+        "phala/kimi-k3.1-pro-uncensored",
+        "moonshotai/kimi-pro-latest",
+        "phala/kimi-k3.1-pro"
       ],
       "enforce": false,
       "releases": [
@@ -749,7 +756,8 @@
     "qwen3-8-27b-h200": {
       "models": [
         "phala/qwen3.8-27b-uncensored",
-        "qwen/qwen3.8-27b"
+        "qwen/qwen3.8-27b",
+        "phala/qwen3.8-27b"
       ],
       "enforce": false,
       "releases": [
@@ -810,7 +818,9 @@
         "xiaomi/xiaomi-ocr-0",
         "ath-maas/ovisocr3",
         "paddlepaddle/paddleocr-vl-1.6",
-        "z-ai/glm-ocr"
+        "z-ai/glm-ocr",
+        "phala/kev-4b",
+        "phala/qwen-2.5-7b-instruct"
       ],
       "enforce": false,
       "releases": [
