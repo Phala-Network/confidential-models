@@ -2,13 +2,13 @@
 # Models: "z-ai/glm-5.4" (base) and "z-ai/glm-5.4:unc" (adapter).
 # Path: dstack-ingress (TLS in the CVM) -> HAProxy (bearer TOKEN) -> PIG -> SGLang; /server_info and /v1/loads go
 # from HAProxy to SGLang directly.
-# The engine is the upstream GLM-5.4 image. It verifies the base and adapter and applies one measured LoRA fix on
-# every start.
+# The engine image is the upstream GLM-5.4 image plus the Phala request privacy and API patches. It verifies the base
+# and adapter on every start.
 
 x-domain-glm54: &domain-glm54 @DOMAIN@
 x-cert-path-glm54: &cert-path-glm54 /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image lmsysorg/sglang:glm-5.4@sha256:2f70345d3d9c2f9f560342efff3cd209e90806d35e2012988adc455c333b9e75
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-glm-5.4-phala-r2@sha256:11d199064a0d63cd2589b8ba7cd193641ef8d8d71dbfd281cabf72a5dd0d3dbe
 x-weights-image: &weights-image ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.43@sha256:33ea0682663b42a1a7d1f09f6fff1f9b23239d9aac272af8a9d88fcb05213b00
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
@@ -114,12 +114,14 @@ services:
     - -ec
     - |
       printf '%s\n' 'weight verification started'
-      sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/unc.sha256 @WEIGHTS(unc)@ && printf '%s  %s\n' a85b7bc5086b59198dcd586514bbe8b79743a77582d8cc6cb9bd1048860a7d76 /etc/glm54/chat_template.jinja | sha256sum --check --quiet && printf '%s\n' 'weight verification passed' && exec sh /etc/glm54/start.sh "$$@"
+      sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/unc.sha256 @WEIGHTS(unc)@ && printf '%s  %s\n' a85b7bc5086b59198dcd586514bbe8b79743a77582d8cc6cb9bd1048860a7d76 /etc/glm54/chat_template.jinja | sha256sum --check --quiet && printf '%s\n' 'weight verification passed' && exec "$$@"
     - glm54-engine
     command: [
       sglang, serve,
       --model-path, "@WEIGHTS(base)@",
       --served-model-name, z-ai/glm-5.4,
+      # Same token IDs as the default tokenizer, about 28 times faster on long prompts.
+      --tokenizer-backend, fastokens,
       # Preserve end-of-text, user and observation stops. A generated assistant marker starts another turn.
       --json-model-override-args, '{"eos_token_id":[154820,154827,154828,154829]}',
       --chat-template, /etc/glm54/chat_template.jinja,
@@ -146,6 +148,8 @@ services:
       --no-allow-local-media-files,
       --media-url-max-file-size-mb, "32",
       --enable-lora,
+      # SGLANG_ENABLE_LORA_DUAL_GRAPH needs this backend; the default csgmv ignores it.
+      --lora-backend, triton_v2,
       --lora-target-modules, o_proj, down_proj,
       --lora-paths, "unc=@WEIGHTS(unc)@",
       --max-lora-rank, "1",
@@ -196,18 +200,12 @@ services:
     - /var/volatile/dstack/persistent/.cache/huggingface/hub:/hub:ro
     labels:
       config-sha256-glm54-chat-template: "@CONFIG_SHA256(glm54-chat-template)@"
-      config-sha256-glm54-lora-fix: "@CONFIG_SHA256(glm54-lora-fix)@"
-      config-sha256-glm54-start: "@CONFIG_SHA256(glm54-start)@"
       config-sha256-weights-base: "@CONFIG_SHA256(weights-base)@"
       config-sha256-weights-unc: "@CONFIG_SHA256(weights-unc)@"
       config-sha256-weights-check: "@CONFIG_SHA256(weights-check)@"
     configs:
     - source: glm54-chat-template
       target: /etc/glm54/chat_template.jinja
-    - source: glm54-lora-fix
-      target: /etc/glm54/lora-fix.diff
-    - source: glm54-start
-      target: /etc/glm54/start.sh
     - source: weights-base
       target: /etc/weights/base.sha256
     - source: weights-unc
@@ -641,33 +639,6 @@ configs:
       {%- if add_generation_prompt -%}
           <|assistant|>{{- '<think>' -}}
       {%- endif -%}
-
-  # The LoRA wrapper of a quantized MLP hides input_is_parallel, which this image's forward reads, so an adapter on
-  # shared_experts.down_proj fails without this. Drop it when the image has the attribute.
-  glm54-lora-fix:
-    content: |
-      --- python/sglang/srt/lora/layers.py
-      +++ python/sglang/srt/lora/layers.py
-      @@ -63,6 +63,9 @@
-               # LoRA-wrapped.
-               if hasattr(self.base_layer, "reduce_results"):
-                   self.reduce_results = self.base_layer.reduce_results
-      +        # DeepseekV2MLP.forward reads this before it picks the quantized SiLU path.
-      +        if hasattr(self.base_layer, "input_is_parallel"):
-      +            self.input_is_parallel = self.base_layer.input_is_parallel
-       
-           def forward(self, x: torch.Tensor):
-               return self.base_layer.forward(x)
-
-  # Idempotent: a restarted container already has the fix. The last check stops the engine on any other file.
-  glm54-start:
-    content: |
-      set -e
-      cd /sgl-workspace/sglang
-      fixed="53021859ffdff49849588d55c34dc4b60476383b0d4e23de09ebee3111f44a81  python/sglang/srt/lora/layers.py"
-      echo "$$fixed" | sha256sum --check --status || patch -p0 < /etc/glm54/lora-fix.diff
-      echo "$$fixed" | sha256sum --check --quiet
-      exec "$$@"
 
   haproxy-config-glm54:
     content: |
