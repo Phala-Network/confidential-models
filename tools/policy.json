@@ -77,6 +77,10 @@
     "docker.io/vllm/vllm-openai": {
       "built_by": "upstream",
       "provenance": null
+    },
+    "docker.io/lmsysorg/sglang": {
+      "built_by": "upstream",
+      "provenance": null
     }
   },
   "forbidden_envs": [

@@ -17,7 +17,8 @@
     "phala/deepseek-v4.1-flash-1214-uncensored": ["deepseek-v4-1-flash-1214"],
     "phala/gemma-4-26b-a4b-uncensored": ["gemma-4-embedding"],
     "phala/glm-5.3-uncensored": ["glm-5-3"],
-    "phala/glm-uncensored-latest": ["glm-5-3"],
+    "phala/glm-5.4-uncensored": ["glm-5-4"],
+    "phala/glm-uncensored-latest": ["glm-5-3", "glm-5-4"],
     "phala/kev-4b": ["qwen4-35b-a3b-cohost"],
     "phala/kimi-k3.1-pro": ["kimi-k3-1-pro"],
     "phala/kimi-k3.1-pro-uncensored": ["kimi-k3-1-pro"],
@@ -36,6 +37,7 @@
     ],
     "xiaomi/xiaomi-ocr-0": ["qwen4-35b-a3b-cohost"],
     "z-ai/glm-5.3": ["glm-5-3"],
+    "z-ai/glm-5.4": ["glm-5-4"],
     "z-ai/glm-ocr": ["qwen4-35b-a3b-cohost"]
   }
 }
