@@ -112,7 +112,7 @@ services:
     - -ec
     - |
       printf '%s\n' 'weight verification started'
-      sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/unc.sha256 @WEIGHTS(unc)@ && printf '%s  %s\n' 4b8530cc510de0e1d4213f2504722a5d355bba4c227afd574e23758c78cfecac /etc/glm53/chat_template.jinja | sha256sum --check --quiet && printf '%s\n' 'weight verification passed' && exec "$$@"
+      sh /etc/weights/check.sh /etc/weights/base.sha256 @WEIGHTS(base)@ && sh /etc/weights/check.sh /etc/weights/unc.sha256 @WEIGHTS(unc)@ && printf '%s  %s\n' 617804305f9736b5be0adf2cb1df68f1362d8b27c16f7d1a1b7516b9b62c184e /etc/glm53/chat_template.jinja | sha256sum --check --quiet && printf '%s\n' 'weight verification passed' && exec "$$@"
     - glm53-engine
     command: [
       sglang, serve,
@@ -367,11 +367,12 @@ configs:
 
   # Served chat template (sha256 pinned in sglang-glm53): zai-org/GLM-5.3 chat_template.jinja at ba32f8c1 (sha256
   # 0e2b6268…14f24), which renders like the checkpoint's template (sha256 3740abce…de41c) but reorders tool results in
-  # linear time. One edit: a request without a valid reasoning effort renders High instead of Max; `minimal` renders Low.
+  # linear time. One edit: a request without a valid reasoning effort renders High instead of Max; `none` and `minimal`
+  # render Low.
   glm53-chat-template:
     content: |
       [gMASK]<sop>
-      {%- set requested_reasoning_effort = 'low' if reasoning_effort is defined and reasoning_effort == 'minimal' else (reasoning_effort if reasoning_effort is defined else none) -%}
+      {%- set requested_reasoning_effort = 'low' if reasoning_effort is defined and reasoning_effort in ['none', 'minimal'] else (reasoning_effort if reasoning_effort is defined else none) -%}
       {%- set effective_reasoning_effort = requested_reasoning_effort if requested_reasoning_effort in ['low', 'high', 'max'] else 'high' -%}
       {%- if effective_reasoning_effort is not none -%}<|system|>Reasoning Effort: {{ effective_reasoning_effort | capitalize }}{%- endif -%}
       {%- set clear_thinking = clear_thinking if clear_thinking is defined else false -%}
