@@ -148,12 +148,17 @@
       {
         "kms": "fast-eth",
         "app_id": "12af0aa4f9c0a4ec8564cdbca7479cbf04c5ea97",
-        "compose_hash": "940e01c775b6abe0e406dd680b908964c51562f61ec14f3a18cf0b0349bcabdb"
+        "compose_hash": "ea25055fa7490359fcc2e067fc5a8a6ce464a465a5dcf66511ab30d7fa989eb4"
       },
       {
         "kms": "fast-eth",
         "app_id": "bb3828ddb275bc5f05802b9b5f9a881539f441c1",
-        "compose_hash": "7bc1f00ea31364bb4567436b06b0f7528b62316ac1dd1c76d9340244c84201dd"
+        "compose_hash": "7ee5fb3ce0191836b9bb7568cf44a4eac44ea0c37483ee0aa7ae04118f15f264"
+      },
+      {
+        "kms": "fast-eth",
+        "app_id": "ef1ac40abe4dcd1df06dac249dd6a214f4ffaf6b",
+        "compose_hash": "e07319b7e17599c5623511e1031d4538664cb5134cc35786a9f48d196f3eb5ab"
       }
     ]
   }
