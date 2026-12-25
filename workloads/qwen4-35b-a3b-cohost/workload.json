@@ -98,6 +98,33 @@
         "source_id": "3069981195f5fe586092b151c243d95b",
         "cvm_name": "qwen4-cohost-usw10-61-fast"
       }
+    },
+    {
+      "kms": "fast-eth",
+      "app_id": "ef1ac40abe4dcd1df06dac249dd6a214f4ffaf6b",
+      "region": "usw27",
+      "domains": [
+        "qwen4-35b-a3b.usw27-bridge.phala.com",
+        "qwen-2-5-7b.usw27-bridge.phala.com",
+        "kev-4b.usw27-bridge.phala.com",
+        "qwen3-asr-1-7b.usw27-bridge.phala.com",
+        "qwen3-asr-0-6b.usw27-bridge.phala.com",
+        "xiaomi-ocr-0.usw27-bridge.phala.com",
+        "ovisocr3.usw27-bridge.phala.com",
+        "paddleocr-vl-1-6.usw27-bridge.phala.com",
+        "glm-ocr.usw27-bridge.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw27.phala.network",
+      "loki": {
+        "source_id": "29a009e06638a4b0782a14db6033f7b0",
+        "cvm_name": "qwen4-cohost-usw27-bridge"
+      },
+      "app_compose": {
+        "storage_fs": "ext4",
+        "init_script": [
+          "# Phala Cloud signed user_config verification v1\nif ! python3 - <<'__PHALA_VERIFY_USER_CONFIG__' 2>/dev/null\nimport base64\nimport json\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\nsource = Path(\"/dstack/.host-shared/.user-config\")\nif not source.exists():\n    raise SystemExit(0)\n\nkeys = {'ucfg-2026-12': '-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAJBbbKy7I19G75pmP3HWpuccPGsJMD0HD4kwinlcyc1o=\\n-----END PUBLIC KEY-----\\n'}\nenvelope = json.loads(source.read_bytes())[\"_phala_signature\"]\nkey = keys[envelope[\"kid\"]]\npayload = base64.b64decode(envelope[\"payload\"], validate=True)\nsignature = base64.b64decode(envelope[\"signature\"], validate=True)\n\nwith open(\"/run/log/dstack/runtime_events.log\") as events:\n    event = next(e for e in map(json.loads, events) if e[\"event\"] == \"app-id\")\napp_id = base64.b64decode(event[\"payload\"], validate=True)\nif len(app_id) != 20:\n    raise ValueError(\"invalid measured app id\")\n\nwith tempfile.TemporaryDirectory(dir=\"/run\") as directory:\n    root = Path(directory)\n    (root / \"key.pem\").write_text(key)\n    (root / \"message\").write_bytes(b\"phala-cloud:user-config:v1\\x00\" + app_id + payload)\n    (root / \"signature\").write_bytes(signature)\n    subprocess.run([\n        \"openssl\", \"pkeyutl\", \"-verify\", \"-rawin\", \"-pubin\",\n        \"-inkey\", \"key.pem\", \"-sigfile\", \"signature\", \"-in\", \"message\",\n    ], cwd=root, check=True, stdout=subprocess.DEVNULL)\nsource.write_bytes(payload)\n__PHALA_VERIFY_USER_CONFIG__\nthen\n    printf '{}' > /dstack/.host-shared/.user-config\n    echo \"Phala Cloud: user_config verification failed; replaced it with {}\" >&2\nfi\n"
+        ]
+      }
     }
   ],
   "weights": {
