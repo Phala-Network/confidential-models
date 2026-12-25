@@ -83,17 +83,17 @@
       {
         "kms": "fast-eth",
         "app_id": "3fcbfa3062734cb969c291845f95c3dbbf83624c",
-        "compose_hash": "181d9966238a4f33319a65daf0cf05fe2c03b81dc6a3c47461164dbd3c1711e0"
+        "compose_hash": "46a7ca6a0c43a9d0b79595ff4ed1937d95986ee9623811ed9c1ac210f36e54f0"
       },
       {
         "kms": "fast-eth",
         "app_id": "76e3ab15bbe919d7e3080b5fdcb71dcaeac23926",
-        "compose_hash": "493697fa5d4bab6bb0c5adcc180ecc1b646a3e201a91a105a3eb837489a754c4"
+        "compose_hash": "954a6f7a22b8245fbb25b283af7bd596f8e66ff6deb06c3b357a55e2d9762e49"
       },
       {
         "kms": "fast-eth",
         "app_id": "9992a8087dfca2b10ed074279fb051924b4dd356",
-        "compose_hash": "9b4e468cd0b3e6cd70a1ba1fe645db58a5d31b09127e81c746122ac64e0d0c83"
+        "compose_hash": "fb193c683609d5d9317343b24b640823e8065de2b3c1b3be1390470e303486e6"
       }
     ],
     "glm-5-4": [
