@@ -161,6 +161,8 @@ services:
       --context-length, "1048576",
       --json-model-override-args, '{"text_config":{"rope_parameters":{"mrope_interleaved":true,"mrope_section":[11,11,10],"rope_type":"yarn","rope_theta":10000000,"partial_rotary_factor":0.25,"factor":4.0,"original_max_position_embeddings":262144,"request_static_factors":[1,2,4]}}}',
       --enable-multimodal,
+      # This image decodes video on the HTTP event loop, so one stuck decode stops every request. Refuse video before decoding.
+      --limit-mm-data-per-request, '{"video":0}',
       --mem-fraction-static, "0.89",
       --kv-cache-dtype, fp8_e4m3,
       --prefill-attention-backend, fa3,
