@@ -1,0 +1,86 @@
+{
+  "schema": "workload/v1",
+  "workload": "deepseek-v4-1-flash-1214-h200",
+  "models": [
+    "deepseek/deepseek-v4.1-flash-1214",
+    "phala/deepseek-v4.1-flash-1214-uncensored",
+    "deepseek/deepseek-flash-latest",
+    "deepseek/deepseek-v4.1-flash",
+    "phala/deepseek-flash-uncensored-latest"
+  ],
+  "os_image": {
+    "name": "dstack-0.6.9",
+    "os_image_hash": "ab7d37e4c0b16cad5131c564787ff17c68d7fa4581d05e1ab1ccbda4d9da77e0"
+  },
+  "weights": {
+    "base": {
+      "repository": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
+      "manifest": "weights/base.sha256"
+    },
+    "unc": {
+      "repository": "PhalaCloud/DeepSeek-V4.1-Flash-Uncensored-LoRA",
+      "revision": "1ae3dff723bf5278a86beeb759591671cb8d9a1a",
+      "manifest": "weights/unc.sha256"
+    }
+  },
+  "app_compose": {
+    "allowed_envs": [
+      "CERTBOT_EMAIL",
+      "CLOUDFLARE_API_TOKEN",
+      "LOKI_WRITE_PASSWORD",
+      "TOKEN"
+    ],
+    "features": [
+      "kms",
+      "tproxy-net"
+    ],
+    "gateway_enabled": true,
+    "init_script": [
+      "# Phala Cloud signed user_config verification v1\nif ! python3 - <<'__PHALA_VERIFY_USER_CONFIG__' 2>/dev/null\nimport base64\nimport json\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\nsource = Path(\"/dstack/.host-shared/.user-config\")\nif not source.exists():\n    raise SystemExit(0)\n\nkeys = {'ucfg-2026-12': '-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAJBbbKy7I19G75pmP3HWpuccPGsJMD0HD4kwinlcyc1o=\\n-----END PUBLIC KEY-----\\n'}\nenvelope = json.loads(source.read_bytes())[\"_phala_signature\"]\nkey = keys[envelope[\"kid\"]]\npayload = base64.b64decode(envelope[\"payload\"], validate=True)\nsignature = base64.b64decode(envelope[\"signature\"], validate=True)\n\nwith open(\"/run/log/dstack/runtime_events.log\") as events:\n    event = next(e for e in map(json.loads, events) if e[\"event\"] == \"app-id\")\napp_id = base64.b64decode(event[\"payload\"], validate=True)\nif len(app_id) != 20:\n    raise ValueError(\"invalid measured app id\")\n\nwith tempfile.TemporaryDirectory(dir=\"/run\") as directory:\n    root = Path(directory)\n    (root / \"key.pem\").write_text(key)\n    (root / \"message\").write_bytes(b\"phala-cloud:user-config:v1\\x00\" + app_id + payload)\n    (root / \"signature\").write_bytes(signature)\n    subprocess.run([\n        \"openssl\", \"pkeyutl\", \"-verify\", \"-rawin\", \"-pubin\",\n        \"-inkey\", \"key.pem\", \"-sigfile\", \"signature\", \"-in\", \"message\",\n    ], cwd=root, check=True, stdout=subprocess.DEVNULL)\nsource.write_bytes(payload)\n__PHALA_VERIFY_USER_CONFIG__\nthen\n    printf '{}' > /dstack/.host-shared/.user-config\n    echo \"Phala Cloud: user_config verification failed; replaced it with {}\" >&2\nfi\n"
+    ],
+    "kms_enabled": true,
+    "local_key_provider_enabled": false,
+    "manifest_version": "3",
+    "name": "",
+    "no_instance_id": false,
+    "port_policy": {
+      "ports": [
+        {
+          "port": 443,
+          "pp": false
+        },
+        {
+          "port": 8090,
+          "pp": false
+        }
+      ],
+      "restrict_mode": true
+    },
+    "public_logs": false,
+    "public_sysinfo": true,
+    "public_tcbinfo": true,
+    "runner": "docker-compose",
+    "secure_time": true,
+    "storage_fs": "ext4",
+    "tproxy_enabled": true
+  },
+  "apps": [
+    {
+      "kms": "fast-eth",
+      "app_id": "47756cd14d8fe8e7f2d11672491ce5711e076b7b",
+      "region": "usc1",
+      "gateway_domain": "dstack-fast-usc1.phala.network",
+      "domains": [
+        "deepseek-v4-1-flash-1214-a.usc1-fast.phala.com"
+      ],
+      "loki": {
+        "source_id": "aaddb3868da309562f59fd76ab4a2464",
+        "cvm_name": "deepseek-v4-1-flash-1214-usc1-fast-a"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    }
+  ]
+}

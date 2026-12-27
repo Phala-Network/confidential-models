@@ -67,6 +67,13 @@
         "compose_hash": "400fb5fccaf7d0b7b5a90b1e865ec9c8b59818c1b49b1f84f0e20366765e2061"
       }
     ],
+    "deepseek-v4-1-flash-1214-h200": [
+      {
+        "kms": "fast-eth",
+        "app_id": "47756cd14d8fe8e7f2d11672491ce5711e076b7b",
+        "compose_hash": "cbeca7697bee1b4a4bcb7ab18ab823adf97050ebdcb3c2baeb028325f852e468"
+      }
+    ],
     "gemma-4-embedding": [
       {
         "kms": "fast-eth",
