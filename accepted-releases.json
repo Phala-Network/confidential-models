@@ -545,6 +545,16 @@
               "compose_hash": "cbeca7697bee1b4a4bcb7ab18ab823adf97050ebdcb3c2baeb028325f852e468"
             }
           ]
+        },
+        {
+          "release": "deepseek-v4-1-flash-1214-h200/2026-12-28",
+          "apps": [
+            {
+              "kms": "fast-eth",
+              "app_id": "47756cd14d8fe8e7f2d11672491ce5711e076b7b",
+              "compose_hash": "0830b27b118373afd47c1e974ceb322a9c4fa59ce9ddbf1213d430d9bce1e5b9"
+            }
+          ]
         }
       ]
     },
