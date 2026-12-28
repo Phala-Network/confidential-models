@@ -4,7 +4,7 @@
 x-domain: &domain "@DOMAIN@"
 x-cert-path: &cert-path /evidences/cert-@DOMAIN@.pem
 
-x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:qwen4-phala-lora-4@sha256:fab771e6cff3cea81fbb32bc5433a585ffdfda4551d9629e0db473065df52abb
+x-sglang-image: &sglang-image ghcr.io/phala-network/sglang:sglang-v1.0.1-phala-r7@sha256:50d4dbe045ed52d4e2500ac6ac2ed067dd05a7b393d22455ecb4d9967677b7a6
 x-pig-image: &pig-image ghcr.io/phala-network/phala-inference-guard:v0.12.42@sha256:cc1fb41034af1e4befe1ca0dea7c516e8b6d3ae5ad1d3b1852c27b579a111260
 x-ingress-image: &ingress-image ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086
 x-haproxy-image: &haproxy-image haproxy:3.4.4-alpine@sha256:52c5921e1619f39cbd5b25e1b4b5847667917f39745056cf004d9c263fbf11b9
@@ -173,7 +173,7 @@ services:
       "--weight-loader-prefetch-checkpoints",
       "--model-loader-extra-config", '{"enable_multithread_load": true}',
       "--image-processor-backend", "pil",
-      "--no-allow-local-media-files",
+      "--no-allow-local-media-files", "--no-allow-private-media-hosts",
       "--schedule-policy", "hrrn",
       "--enable-strict-thinking",
       "--stream-response-default-include-usage",
@@ -181,7 +181,7 @@ services:
       "--lora-backend", "triton_v2",
       "--lora-strict-loading",
       "--max-lora-rank", "1",
-      "--max-loras-per-batch", "2",
+      "--max-device-loras", "2",
       "--lora-paths", "unc-r3-b718109a=@WEIGHTS(unc)@/unc-r3-b718109a",
       "--enable-metrics",
       "--enable-cache-report",
