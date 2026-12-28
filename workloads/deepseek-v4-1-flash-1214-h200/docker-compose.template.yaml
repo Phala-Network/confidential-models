@@ -361,6 +361,9 @@ services:
     depends_on: [pd-prefill, pd-decode]
     entrypoint: [sgl-router]
     command: [--model-id, "deepseek/deepseek-v4.1-flash-1214", --no-tokenizer, --host, "0.0.0.0", --port, "8000", --worker-urls, "http://pd-prefill:30000", "http://pd-decode:30000"]
+    environment:
+      # SGLang Router parses this as bytes; keep it aligned with ingress CLIENT_MAX_BODY_SIZE: 100m.
+      SGLANG_ROUTER_MAX_BODY_BYTES: "104857600"
     networks: [serving-private]
     logging: *logging
 
