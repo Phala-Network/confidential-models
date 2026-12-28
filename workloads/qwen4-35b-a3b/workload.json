@@ -72,6 +72,36 @@
         "source_id": "ac142281ad66dc1853f10e031d032fe0",
         "cvm_name": "qwen4-35b-a3b-use1-fast-b"
       }
+    },
+    {
+      "app_id": "e191989ae72d1fdf51fa7fb9fb22c386c2a5420d",
+      "kms": "fast-eth",
+      "domains": [
+        "qwen4-35b-a3b-c.use1-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-use1.phala.network",
+      "loki": {
+        "source_id": "4a8a3cd1c9ca0b9dbbfc991888988a04",
+        "cvm_name": "qwen4-35b-a3b-use1-fast-c"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
+    },
+    {
+      "app_id": "41e61d82fd3b6ba4ee1d12bfdd098b94b645d70a",
+      "kms": "fast-eth",
+      "domains": [
+        "qwen4-35b-a3b-d.use1-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-use1.phala.network",
+      "loki": {
+        "source_id": "d04790bcad1e70d241b37e6b90d93082",
+        "cvm_name": "qwen4-35b-a3b-use1-fast-d"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
     }
   ],
   "weights": {
