@@ -62,6 +62,11 @@
         "compose_hash": "9fbe10ed6a88ffdb208af2b66c18efd8466c0548577f763cc92554ea9ea26c5d"
       },
       {
+        "kms": "fast-eth",
+        "app_id": "ebbcb267d1f3a6bc74ac0b63da344194a187da43",
+        "compose_hash": "6b5511ff3f7ab257ec52944dfe8bc1045bcaa333675059f8b4014501791debe8"
+      },
+      {
         "kms": "phala",
         "app_id": "519becce973be54cea7996c79a3dd0def6a4b1e3",
         "compose_hash": "400fb5fccaf7d0b7b5a90b1e865ec9c8b59818c1b49b1f84f0e20366765e2061"
