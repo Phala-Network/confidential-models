@@ -191,6 +191,22 @@
       "app_compose": {
         "storage_fs": "ext4"
       }
+    },
+    {
+      "kms": "fast-eth",
+      "region": "usw16",
+      "app_id": "ebbcb267d1f3a6bc74ac0b63da344194a187da43",
+      "domains": [
+        "deepseek-v4-1-flash-1214-b.usw16-fast.phala.com"
+      ],
+      "gateway_domain": "dstack-fast-usw16.phala.network",
+      "loki": {
+        "source_id": "f145e79025d49cf3b7b67b7c8692e027",
+        "cvm_name": "deepseek-v4-1-flash-1214-usw16-fast-b"
+      },
+      "app_compose": {
+        "storage_fs": "ext4"
+      }
     }
   ]
 }
