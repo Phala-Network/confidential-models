@@ -74,7 +74,8 @@ class Check(unittest.TestCase):
             "schema": "workload/v1", "workload": "demo", "models": ["demo/m"],
             "os_image": {"name": "dstack-0.6.7", "os_image_hash": "0" * 64}, "app_compose": {"name": ""},
             "apps": [{"app_id": "0" * 40, "kms": "phala", "domains": ["d.example.com"]}],
-            "weights": {"m": {"repository": "org/model", "revision": REVISION, "manifest": "weights/m.sha256"}}}))
+            "weights": {"m": {"repository": "org/model", "revision": REVISION, "manifest": "weights/m.sha256"}},
+            "served_models": {"demo/m": {"base": "m"}}}))
         return root
 
     def test_a_manifest_that_matches_passes_and_one_that_does_not_names_the_file(self):

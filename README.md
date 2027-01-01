@@ -30,6 +30,10 @@ one compose hash. In `workload.json`:
 - `app_compose` holds the app-compose fields every app shares, under the names dstack gives them;
 - `apps` lists the apps, each with `app_id`, `kms`, `domains` and, if its template needs it, `gateway_domain`. An
   app's own `app_compose` replaces single fields of the shared one, such as `port_policy`;
+- `served_models`, in a workload that declares `weights`, is keyed by the model name a request to the CVM uses. Each
+  entry names the weight set of the base model (`base`) and, if that name selects a LoRA adapter (in SGLang,
+  `<model>:<adapter>`), the adapter's set (`adapter`). Speculative-decoding draft models are part of the engine
+  configuration and are not listed;
 - the renderer sets `docker_compose_file`, `pre_launch_script`, `key_provider` and `key_provider_id`; workload.json
   never holds them, and unknown keys are refused.
 
@@ -130,8 +134,8 @@ A release is a tag `<workload>/<YYYY-MM-DD>[-N]` with these assets:
 
 - `measurements.json` (`workload-measurements/v1`): every app's compose hash, the image digests, the OS image,
   each app's KMS, and either `weights` (per set: `repository`, `revision`, `manifest`, the name of the manifest
-  asset, and `manifest_sha256`, the SHA-256 of that asset's bytes) for a workload that declares its weights, or
-  `model_revisions` (the bare revisions its template pins) for one that does not;
+  asset, and `manifest_sha256`, the SHA-256 of that asset's bytes) and `served_models` for a workload that declares
+  its weights, or `model_revisions` (the bare revisions its template pins) for one that does not;
 - `app-compose.<app_id>.json` and `docker-compose.<app_id>.yaml` for each app;
 - `weights.<set>.sha256` for each declared weight set. Before signing, the release workflow checks that each
   equals the manifest embedded in every app-compose and has the SHA-256 `measurements.json` states.
@@ -228,6 +232,7 @@ to it. Allow capacity for the replacement and time for the full download.
   start, and loads that snapshot of the cache, offline. The content of a revision is as Hugging Face holds it. A privileged
   container is not bound by the read-only mount, and what an earlier release of the same app left on its
   persistent disk is trusted.
+- `served_models` is as declared: the checks confirm only that it names declared weight sets.
 - A workload that does not declare its weights pins them by Hugging Face revision only; where its compose verifies
   file hashes itself, the hashes are in its compose.
 - Every image is pinned by digest, which fixes which image runs but not what it was built from. A release's

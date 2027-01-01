@@ -22,6 +22,15 @@
       "manifest": "weights/unc.sha256"
     }
   },
+  "served_models": {
+    "z-ai/glm-5.3": {
+      "base": "base"
+    },
+    "z-ai/glm-5.3:unc": {
+      "base": "base",
+      "adapter": "unc"
+    }
+  },
   "app_compose": {
     "allowed_envs": [
       "TOKEN",

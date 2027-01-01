@@ -183,5 +183,39 @@
       "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
       "manifest": "weights/glm-ocr.sha256"
     }
+  },
+  "served_models": {
+    "ath-maas/ovisocr3": {
+      "base": "ovisocr3"
+    },
+    "kev-latest": {
+      "base": "kev-base",
+      "adapter": "kev-4b"
+    },
+    "paddlepaddle/paddleocr-vl-1.6": {
+      "base": "paddleocr-vl-1-6"
+    },
+    "qwen/qwen-2.5-7b-instruct": {
+      "base": "qwen2-5-7b"
+    },
+    "qwen/qwen3-asr-0.6b": {
+      "base": "qwen3-asr-06b"
+    },
+    "qwen/qwen3-asr-1.7b": {
+      "base": "qwen3-asr-17b"
+    },
+    "qwen/qwen4-35b-a3b": {
+      "base": "qwen4-base"
+    },
+    "qwen/qwen4-35b-a3b:unc-r3-b718109a": {
+      "base": "qwen4-base",
+      "adapter": "qwen4-adapter"
+    },
+    "xiaomi-research/xiaomi-ocr-0": {
+      "base": "xiaomi-ocr-0"
+    },
+    "zai-org/glm-ocr": {
+      "base": "glm-ocr"
+    }
   }
 }

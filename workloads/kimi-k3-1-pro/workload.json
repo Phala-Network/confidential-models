@@ -28,6 +28,15 @@
       "manifest": "weights/unc.sha256"
     }
   },
+  "served_models": {
+    "moonshotai/kimi-k3.1-pro": {
+      "base": "base"
+    },
+    "moonshotai/kimi-k3.1-pro:unc": {
+      "base": "base",
+      "adapter": "unc"
+    }
+  },
   "app_compose": {
     "allowed_envs": [
       "CERTBOT_EMAIL",

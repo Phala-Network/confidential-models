@@ -104,5 +104,16 @@
       "revision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
       "manifest": "weights/embedding.sha256"
     }
+  },
+  "served_models": {
+    "google/gemma-4-31b-it": {
+      "base": "gemma31b"
+    },
+    "phala/gemma-4-26b-a4b-uncensored": {
+      "base": "gemma26b"
+    },
+    "qwen/qwen3-embedding-8b": {
+      "base": "embedding"
+    }
   }
 }

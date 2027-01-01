@@ -24,6 +24,15 @@
       "manifest": "weights/unc.sha256"
     }
   },
+  "served_models": {
+    "deepseek/deepseek-v4.1-flash-1214": {
+      "base": "base"
+    },
+    "deepseek/deepseek-v4.1-flash-1214:unc": {
+      "base": "base",
+      "adapter": "unc"
+    }
+  },
   "app_compose": {
     "allowed_envs": [
       "CERTBOT_EMAIL",

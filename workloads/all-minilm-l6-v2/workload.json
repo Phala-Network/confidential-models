@@ -15,6 +15,11 @@
       "manifest": "weights/minilm.sha256"
     }
   },
+  "served_models": {
+    "sentence-transformers/all-minilm-l6-v2": {
+      "base": "minilm"
+    }
+  },
   "app_compose": {
     "name": "",
     "features": [

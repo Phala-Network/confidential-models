@@ -115,5 +115,14 @@
       "revision": "80ad191424c8842981723b66fe1c789f1946b8a9",
       "manifest": "weights/unc.sha256"
     }
+  },
+  "served_models": {
+    "qwen/qwen4-35b-a3b": {
+      "base": "base"
+    },
+    "qwen/qwen4-35b-a3b:unc-r3-b718109a": {
+      "base": "base",
+      "adapter": "unc"
+    }
   }
 }

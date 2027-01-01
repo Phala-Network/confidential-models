@@ -106,7 +106,7 @@ REVISION = re.compile(r"^\s*revision:\s*(?:&[A-Za-z0-9_-]+\s+)?\"?([^\"\s]+)\"?\
 ENV_REFERENCE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)")
 APP_ID = re.compile(r"[0-9a-f]{40}")
 WORKLOAD_KEYS = {"schema", "workload", "models", "os_image", "app_compose", "apps"}
-WORKLOAD_OPTIONAL_KEYS = {"pre_launch_script", "weights", "ds_fast_profile"}
+WORKLOAD_OPTIONAL_KEYS = {"pre_launch_script", "weights", "served_models", "ds_fast_profile"}
 WEIGHTS_KEYS = {"repository", "revision", "manifest"}
 WEIGHTS_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 HF_REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -464,6 +464,12 @@ def check_workload(workload):
             raise RenderError(f"weights {name}: revision must be a 40-hex commit")
         if item["manifest"] != f"weights/{name}.sha256":
             raise RenderError(f"weights {name}: manifest must be weights/{name}.sha256")
+    served = workload.get("served_models", {})
+    if not isinstance(served, dict) or bool(served) != bool(weights):
+        raise RenderError("served_models is required with weights and not allowed without them")
+    for model, entry in served.items():
+        if set(entry) not in ({"base"}, {"base", "adapter"}) or not set(entry.values()) <= set(weights):
+            raise RenderError(f"served_models {model}: needs base and optionally adapter, each a declared weight set")
     apps = workload["apps"]
     if not isinstance(apps, list) or not apps:
         raise RenderError("apps must be a non-empty list")
@@ -768,8 +774,8 @@ def measurements(name, release, commit, root=ROOT):
 
 
 def weights_record(workload, rendered, root=ROOT):
-    """`weights` for a workload that declares them, after checking every app's compose embeds each manifest as
-    written; otherwise `model_revisions` as the template pins them."""
+    """`weights` and `served_models` for a workload that declares weights, after checking every app's compose embeds
+    each manifest as written; otherwise `model_revisions` as the template pins them."""
     weights = load_weights(workload, root)
     if not weights:
         return {"model_revisions": revisions(rendered[0][1])}
@@ -779,7 +785,8 @@ def weights_record(workload, rendered, root=ROOT):
                 raise RenderError(f"{label(app)}: config weights-{name} is not the manifest {item['manifest']}")
     return {"weights": {name: {"repository": item["repository"], "revision": item["revision"],
                                "manifest": f"weights.{name}.sha256", "manifest_sha256": item["digest"]}
-                        for name, item in sorted(weights.items())}}
+                        for name, item in sorted(weights.items())},
+            "served_models": dict(sorted(workload["served_models"].items()))}
 
 
 def check_release(directory, measured):

@@ -603,7 +603,8 @@ class Weights(unittest.TestCase):
         (directory / "docker-compose.template.yaml").write_text(template)
         (directory / "workload.json").write_text(json.dumps(dict(
             copy.deepcopy(WORKLOAD_V1), weights={"m": {"repository": "org/model", "revision": "c" * 40,
-                                                       "manifest": "weights/m.sha256"}})))
+                                                       "manifest": "weights/m.sha256"}},
+            served_models={"demo/model": {"base": "m"}})))
         return root
 
     def test_a_manifest_follows_the_rules_the_cvm_check_applies(self):
@@ -622,6 +623,17 @@ class Weights(unittest.TestCase):
                               ({}, "non-empty")):
             with self.subTest(text), self.assertRaisesRegex(render.RenderError, text):
                 render.check_workload(dict(copy.deepcopy(WORKLOAD_V1), weights=weights))
+
+    def test_a_served_models_declaration_is_checked(self):
+        weights = {name: {"repository": "o/m", "revision": "c" * 40, "manifest": f"weights/{name}.sha256"}
+                   for name in ("m", "a")}
+        render.check_workload(dict(copy.deepcopy(WORKLOAD_V1), weights=weights,
+                                   served_models={"o/m": {"base": "m"}, "o/m:a": {"base": "m", "adapter": "a"}}))
+        for fields in ({"weights": weights}, {"served_models": {"o/m": {"base": "m"}}},
+                       {"weights": weights, "served_models": {"o/m": {"adapter": "a"}}},
+                       {"weights": weights, "served_models": {"o/m": {"base": "x"}}}):
+            with self.subTest(fields), self.assertRaises(render.RenderError):
+                render.check_workload(dict(copy.deepcopy(WORKLOAD_V1), **fields))
 
     def test_the_placeholders_fill_the_directory_the_manifest_and_the_scripts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -685,6 +697,7 @@ class Weights(unittest.TestCase):
             self.assertNotIn("model_revisions", measured)
             self.assertEqual(measured["weights"], {"m": {"repository": "org/model", "revision": "c" * 40, "manifest": "weights.m.sha256",
                                                          "manifest_sha256": hashlib.sha256(MANIFEST.encode()).hexdigest()}})
+            self.assertEqual(measured["served_models"], {"demo/model": {"base": "m"}})
             self.assertIn("| m | org/model |", render.release_notes(measured))
             _, rendered = render.render("demo", root)
             for app, _, app_compose, _ in rendered:
